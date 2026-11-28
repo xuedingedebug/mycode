@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Stick Duel 1v1</title>
-<!-- Poki SDK 必须放在 head 内 -->
+<!-- Poki SDK -->
 <script src="https://game-cdn.poki.com/sdk/v2/poki-sdk.js"></script>
 <style>
     * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; }
@@ -14,7 +14,7 @@
         color:#1e293b; touch-action:none;
     }
 
-    /* ================= 强制横屏容器 ================= */
+    /* 强制横屏容器 */
     #rotate-wrapper {
         position: absolute; top: 0; left: 0;
         width: 100vh; height: 100vw; transform-origin: top left;
@@ -32,7 +32,7 @@
     .layer { position:absolute; inset:0; display:flex; flex-direction:column; z-index:10; transition:opacity 0.2s; }
     .layer.hidden { opacity:0; pointer-events:none; z-index:-1; }
     
-    /* ================= 主菜单 ================= */
+    /* 主菜单 */
     #screen-menu { flex-direction: row; align-items: center; justify-content: center; gap: 6vw; padding: 10px; }
     .menu-left { display: flex; flex-direction: column; align-items: flex-start; z-index: 2;}
     .title-art { font-size: 4.5rem; font-weight: 900; letter-spacing: 4px; line-height: 1.1; background: linear-gradient(135deg, #2b6cff 0%, #4fc3ff 50%, #7dffcf 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 rgba(43,108,255,0.4)) drop-shadow(0 10px 20px rgba(79,195,255,0.6)); font-style: italic; transform: skewX(-5deg); text-shadow: 2px 2px 10px rgba(255,255,255,0.8); }
@@ -42,12 +42,13 @@
     .menu-btn:active { transform: scale(0.95); background: rgba(255,255,255,1); }
     .menu-btn.primary { background: linear-gradient(135deg, rgba(43,108,255,0.9), rgba(79,195,255,0.9)); color: #fff; border: none; box-shadow: 0 5px 15px rgba(43,108,255,0.4); }
     .menu-btn.warning { background: linear-gradient(135deg, rgba(255,106,61,0.9), rgba(255,166,77,0.9)); color: #fff; border: none; box-shadow: 0 5px 15px rgba(255,106,61,0.4); }
+    .menu-btn.ad { background: linear-gradient(135deg, #8b5cf6, #d946ef); color: #fff; border: none; box-shadow: 0 5px 15px rgba(139,92,246,0.4); }
     
     .coin-display { font-size: 1.1rem; font-weight: 900; color: #d99a10; text-align: right; margin-bottom: 5px; background: rgba(255,255,255,0.8); padding: 4px 12px; border-radius: 20px; width: fit-content; align-self: flex-end; }
     .bottom-btns { display: flex; gap: 6px; margin-top: 2px; }
     .bottom-btns .menu-btn { flex: 1; padding: 6px 0; font-size: 0.8rem; }
 
-    /* ================= 通用面板 ================= */
+    /* 通用面板 */
     .panel { align-items: center; justify-content: center; z-index: 50; background: rgba(248,250,252,0.95); backdrop-filter: blur(10px); }
     .panel-title { font-size: 2rem; font-weight: 900; font-style: italic; margin-bottom: 15px; background: linear-gradient(90deg, #2b6cff, #4fc3ff); -webkit-background-clip: text; color: transparent; }
     
@@ -69,7 +70,7 @@
     .char-avatar { font-size: 1.8rem; font-weight: 900; margin-top: 15px;}
     .skill-name { font-size: 0.65rem; color: #64748b; margin-top: 5px; font-weight: bold;}
 
-    /* ================= 游戏界面 ================= */
+    /* 游戏界面 */
     #screen-game { display: none; flex-direction: column; background: #0f172a; color:#fff; z-index: 60;}
     #screen-game.active { display: flex; }
     .hud { display: flex; align-items: center; padding: 5px 15px; gap: 15px; background: #0f172a; height: 55px; flex-shrink: 0; position: relative; z-index: 50; }
@@ -106,7 +107,6 @@
 
     .combo-text { position: absolute; right: 20%; top: 30%; font-size: 3rem; font-weight: 900; font-style: italic; color: #ffcc00; text-shadow: 0 4px 10px #000; pointer-events: none; z-index: 25; opacity: 0; transition: transform 0.1s; }
 
-    /* 触摸按键 */
     #touch-controls { position: absolute; inset: 0; z-index: 30; pointer-events: none; display: flex; justify-content: space-between; align-items: flex-end; padding: 10px 30px 50px 30px; }
     .control-group { display: flex; gap: 12px; pointer-events: auto; align-items: flex-end; }
     
@@ -121,10 +121,8 @@
     .btn-block { background: rgba(74,222,128,0.7); border-color: #4ade80; font-size: 1.1rem;}
     .btn-mask { position: absolute; inset: 0; background: rgba(0,0,0,0.7); border-radius: 50%; transform-origin: bottom; transform: scaleY(0); pointer-events: none; }
 
-    /* 暂停遮罩层 */
     #screen-pause { background: rgba(15,23,42,0.95); backdrop-filter: blur(8px); z-index: 200; }
 
-    /* 皮肤预览弹窗 */
     #preview-modal { position: absolute; inset: 0; background: rgba(15,23,42,0.95); z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; }
     #preview-modal.active { display: flex; }
 </style>
@@ -141,72 +139,72 @@
         </div>
         <div class="menu-right">
             <div class="coin-display" id="menu-coins">🪙 0</div>
-            <div class="menu-btn" style="background:#10b981; color:#fff; border:none; box-shadow:0 4px 15px rgba(16,185,129,0.4);" onclick="Game.toggleFullScreen()">全屏模式</div>
-            <div class="menu-btn primary" onclick="Game.goToSelect('pve')">人机对战</div>
-            <div class="menu-btn warning" onclick="Game.goToSelect('arcade')">街机闯关</div>
-            <div class="menu-btn warning" onclick="Game.goToSelect('survival')">生存无尽</div>
-            <div class="menu-btn" style="color:#16a085; border-color:#16a085;" onclick="Game.startBattle('train')">木桩练习场</div>
-            <div class="menu-btn" style="border-color:#ffcc00; color:#d99a10;" onclick="Game.openShop()">养成 / 皮肤</div>
+            <div class="menu-btn ad" onclick="Game.watchAdForCoins()">Watch Ad +500 🪙</div>
+            <div class="menu-btn primary" onclick="Game.goToSelect('pve')">PVE Battle</div>
+            <div class="menu-btn warning" onclick="Game.goToSelect('arcade')">Arcade Mode</div>
+            <div class="menu-btn warning" onclick="Game.goToSelect('survival')">Survival</div>
+            <div class="menu-btn" style="color:#16a085; border-color:#16a085;" onclick="Game.startBattle('train')">Training</div>
+            <div class="menu-btn" style="border-color:#ffcc00; color:#d99a10;" onclick="Game.openShop()">Shop / Upgrades</div>
             <div class="bottom-btns">
-                <div class="menu-btn" onclick="Game.openTasks()">任务</div>
-                <div class="menu-btn" onclick="Game.openStats()">战绩</div>
-                <div class="menu-btn" onclick="Game.openSettings()">设置</div>
+                <div class="menu-btn" onclick="Game.openTasks()">Tasks</div>
+                <div class="menu-btn" onclick="Game.openStats()">Stats</div>
+                <div class="menu-btn" onclick="Game.openSettings()">Settings</div>
             </div>
         </div>
     </div>
 
     <!-- 商店 -->
     <div class="layer hidden panel" id="screen-shop">
-        <div class="panel-title">养成与皮肤</div>
+        <div class="panel-title">Upgrades & Skins</div>
         <div class="shop-grid" id="shop-grid"></div>
-        <button class="menu-btn" style="padding:10px 30px;" onclick="Game.showScreen('menu')">返回</button>
+        <button class="menu-btn" style="padding:10px 30px;" onclick="Game.showScreen('menu')">Back</button>
     </div>
 
-    <!-- 皮肤预览弹窗【补全】 -->
+    <!-- 皮肤预览弹窗 -->
     <div id="preview-modal">
-        <div class="panel-title" id="preview-title">皮肤</div>
+        <div class="panel-title" id="preview-title">Skin</div>
         <canvas id="preview-canvas" width="200" height="200" style="background:#1e293b; border-radius:50%; margin-bottom:15px;"></canvas>
         <div style="display:flex; gap:20px;">
-            <button class="menu-btn" onclick="Game.closePreview()">取消</button>
-            <button class="menu-btn primary" id="preview-buy-btn">购买</button>
+            <button class="menu-btn" onclick="Game.closePreview()">Cancel</button>
+            <button class="menu-btn primary" id="preview-buy-btn">Buy</button>
         </div>
     </div>
 
     <!-- 任务 -->
     <div class="layer hidden panel" id="screen-tasks">
-        <div class="panel-title">每日任务</div>
+        <div class="panel-title">Daily Tasks</div>
         <div class="shop-grid" id="task-grid"></div>
-        <button class="menu-btn" style="padding:10px 30px;" onclick="Game.showScreen('menu')">返回</button>
+        <button class="menu-btn" style="padding:10px 30px;" onclick="Game.showScreen('menu')">Back</button>
     </div>
 
     <!-- 战绩 -->
     <div class="layer hidden panel" id="screen-stats">
-        <div class="panel-title">历史战绩</div>
+        <div class="panel-title">Statistics</div>
         <div style="font-size:1.2rem; line-height:2; text-align:left; background:#fff; padding:20px 40px; border-radius:10px; border:2px solid #e2e8f0; color:#334155;" id="stats-content"></div>
-        <button class="menu-btn" style="padding:10px 30px; margin-top:20px;" onclick="Game.showScreen('menu')">返回</button>
+        <button class="menu-btn" style="padding:10px 30px; margin-top:20px;" onclick="Game.showScreen('menu')">Back</button>
     </div>
 
     <!-- 设置 -->
     <div class="layer hidden panel" id="screen-settings">
-        <div class="panel-title">游戏设置</div>
+        <div class="panel-title">Settings</div>
         <div class="setting-row" style="display:flex; justify-content:space-between; width:320px; margin-bottom:15px; background:#fff; padding:10px 15px; border-radius:8px; border:1px solid #e2e8f0;">
-            <span style="font-weight:bold;">动态镜头</span>
-            <div class="setting-btn" id="btn-cam" onclick="Game.toggleSetting('cam')" style="padding:5px 15px; background:#cbd5e1; border-radius:5px; cursor:pointer;">开启</div>
+            <span style="font-weight:bold;">Dynamic Camera</span>
+            <div class="setting-btn" id="btn-cam" onclick="Game.toggleSetting('cam')" style="padding:5px 15px; background:#cbd5e1; border-radius:5px; cursor:pointer;">ON</div>
         </div>
         <div class="setting-row" style="display:flex; justify-content:space-between; width:320px; margin-bottom:15px; background:#fff; padding:10px 15px; border-radius:8px; border:1px solid #e2e8f0;">
-            <span style="font-weight:bold;">按键大小</span>
-            <div class="setting-btn" id="btn-size" onclick="Game.toggleBtnSize()" style="padding:5px 15px; background:#4ade80; border-radius:5px; cursor:pointer; color:#000;">标准</div>
+            <span style="font-weight:bold;">Button Size</span>
+            <div class="setting-btn" id="btn-size" onclick="Game.toggleBtnSize()" style="padding:5px 15px; background:#4ade80; border-radius:5px; cursor:pointer; color:#000;">Standard</div>
         </div>
-        <button class="menu-btn" style="padding:10px 30px; margin-top:10px;" onclick="Game.showScreen('menu')">返回</button>
+        <button class="menu-btn" style="padding:10px 30px; margin-top:10px;" onclick="Game.showScreen('menu')">Back</button>
     </div>
 
     <!-- 选人 -->
     <div class="layer hidden panel" id="screen-select">
-        <div class="panel-title">选择角色</div>
+        <div class="panel-title">Select Character</div>
         <div class="char-grid" id="char-grid"></div>
         <div style="display:flex; gap:15px; margin-top:10px;">
-            <button class="menu-btn" style="padding:8px 20px;" onclick="Game.showScreen('menu')">返回</button>
-            <button class="menu-btn primary" style="padding:8px 20px;" onclick="Game.startBattle()">开战</button>
+            <button class="menu-btn" style="padding:8px 20px;" onclick="Game.showScreen('menu')">Back</button>
+            <button class="menu-btn primary" style="padding:8px 20px;" onclick="Game.startBattle()">Fight!</button>
         </div>
     </div>
 
@@ -219,14 +217,14 @@
             </div>
             
             <div class="skill-cd-wrap">
-                <div class="cd-text" id="p1-cd-text">就绪</div>
+                <div class="cd-text" id="p1-cd-text">Ready</div>
                 <div class="cd-bar-bg"><div class="cd-bar-fill" id="p1-cd-fill"></div></div>
             </div>
             
             <div class="timer" id="timer">60</div>
             
             <div class="skill-cd-wrap">
-                <div class="cd-text" id="p2-cd-text">就绪</div>
+                <div class="cd-text" id="p2-cd-text">Ready</div>
                 <div class="cd-bar-bg"><div class="cd-bar-fill" id="p2-cd-fill"></div></div>
             </div>
             
@@ -248,13 +246,13 @@
                 <div class="control-group">
                     <div class="touch-btn" ontouchstart="Input.setKey('KeyA', 1)" ontouchend="Input.setKey('KeyA', 0)">←</div>
                     <div class="touch-btn" ontouchstart="Input.setKey('KeyD', 1)" ontouchend="Input.setKey('KeyD', 0)">→</div>
-                    <div class="touch-btn btn-up" ontouchstart="Input.setKey('KeyW', 1)" ontouchend="Input.setKey('KeyW', 0)">跳</div>
+                    <div class="touch-btn btn-up" ontouchstart="Input.setKey('KeyW', 1)" ontouchend="Input.setKey('KeyW', 0)">Jump</div>
                 </div>
                 <div class="control-group">
-                    <div class="touch-btn btn-block" ontouchstart="Input.setKey('KeyS', 1)" ontouchend="Input.setKey('KeyS', 0)">盾</div>
-                    <div class="touch-btn btn-normal" ontouchstart="Input.setKey('KeyJ', 1)" ontouchend="Input.setKey('KeyJ', 0)">普攻</div>
+                    <div class="touch-btn btn-block" ontouchstart="Input.setKey('KeyS', 1)" ontouchend="Input.setKey('KeyS', 0)">Block</div>
+                    <div class="touch-btn btn-normal" ontouchstart="Input.setKey('KeyJ', 1)" ontouchend="Input.setKey('KeyJ', 0)">Attack</div>
                     <div class="touch-btn btn-s1" ontouchstart="Input.setKey('KeyK', 1)" ontouchend="Input.setKey('KeyK', 0)">
-                        专属
+                        Skill
                         <div class="btn-mask" id="p1-btn-mask"></div>
                     </div>
                 </div>
@@ -264,11 +262,11 @@
 
     <!-- 暂停菜单 -->
     <div class="layer hidden panel" id="screen-pause">
-        <div class="panel-title">游戏暂停</div>
+        <div class="panel-title">Paused</div>
         <div style="display:flex; flex-direction:column; gap:15px; width:200px;">
-            <button class="menu-btn primary" onclick="Game.togglePause()">继续游戏</button>
-            <button class="menu-btn" onclick="Game.restartCurrent()">重新开始</button>
-            <button class="menu-btn warning" onclick="Game.quitToMenu()">退出到主菜单</button>
+            <button class="menu-btn primary" onclick="Game.togglePause()">Resume</button>
+            <button class="menu-btn" onclick="Game.restartCurrent()">Restart</button>
+            <button class="menu-btn warning" onclick="Game.quitToMenu()">Quit to Menu</button>
         </div>
     </div>
 </div>
@@ -334,27 +332,32 @@ if(!PlayerData) {
 }
 if(PlayerData.tasks.length === 0) {
     PlayerData.tasks = [
-        { id: 1, text: '赢得一场比赛', target: 1, current: 0, reward: 100 },
-        { id: 2, text: '达成5连击', target: 5, current: 0, reward: 150 },
-        { id: 3, text: '触发1次完美格挡', target: 1, current: 0, reward: 200 }
+        { id: 1, text: 'Win 1 Battle', target: 1, current: 0, reward: 100 },
+        { id: 2, text: 'Reach 5 Hits Combo', target: 5, current: 0, reward: 150 },
+        { id: 3, text: 'Perfect Block 1 Time', target: 1, current: 0, reward: 200 }
     ];
 }
 
 const SKINS = [
-    { id: 'shadow', name: '暗影蓝影', price: 500, charId: 0, color: '#000000', limbColor: '#333333' },
-    { id: 'gold', name: '黄金赤焰', price: 800, charId: 1, color: '#d4af37', limbColor: '#ffcc00' },
-    { id: 'cyber', name: '赛博绿风', price: 1200, charId: 2, color: '#00ffcc', limbColor: '#0088ff' }
+    { id: 'shadow', name: 'Shadow Blue', price: 500, charId: 0, color: '#000000', limbColor: '#333333' },
+    { id: 'gold', name: 'Gold Flame', price: 800, charId: 1, color: '#d4af37', limbColor: '#ffcc00' },
+    { id: 'cyber', name: 'Cyber Wind', price: 1200, charId: 2, color: '#00ffcc', limbColor: '#0088ff' }
 ];
 
 const UPGRADES = [
-    { id: 'hp', name: '生命上限', desc: '+50 生命/级', basePrice: 200 },
-    { id: 'atk', name: '攻击力', desc: '+5% 伤害/级', basePrice: 300 },
-    { id: 'spd', name: '移动速度', desc: '+3% 移速/级', basePrice: 250 }
+    { id: 'hp', name: 'Max HP', desc: '+50 HP/Lv', basePrice: 200 },
+    { id: 'atk', name: 'Attack', desc: '+5% Dmg/Lv', basePrice: 300 },
+    { id: 'spd', name: 'Speed', desc: '+3% Spd/Lv', basePrice: 250 }
 ];
 
 const AudioSys = {
     ctx: null,
-    init() { if(!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+    init() { 
+        if(!this.ctx) {
+            try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}
+        }
+        if(this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    },
     play(type) {
         if(!this.ctx) return;
         const t = this.ctx.currentTime; const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
@@ -366,10 +369,10 @@ const AudioSys = {
 };
 
 const CHAR_DATA = [
-    { id:0, name:'蓝影', role:'射手', roleColor:'#4fc3ff', color:'#1a2a3a', limbColor:'#2d4a6a', speed:300, damage:1.0, skillName:'波动拳', skillColor:'#4fc3ff' },
-    { id:1, name:'赤焰', role:'狂战', roleColor:'#ff3b30', color:'#3a1a1a', limbColor:'#6a2d2d', speed:280, damage:1.0, skillName:'烈火踢', skillColor:'#ff3b30' },
-    { id:2, name:'绿风', role:'刺客', roleColor:'#4ade80', color:'#1a3a1a', limbColor:'#2d6a2d', speed:350, damage:1.0, skillName:'疾风连刺', skillColor:'#4ade80' },
-    { id:3, name:'紫电', role:'法师', roleColor:'#c084fc', color:'#2a1a3a', limbColor:'#4a2d6a', speed:310, damage:1.0, skillName:'雷霆闪', skillColor:'#c084fc' }
+    { id:0, name:'Blue', role:'Archer', roleColor:'#4fc3ff', color:'#1a2a3a', limbColor:'#2d4a6a', speed:300, damage:1.0, skillName:'Wave Punch', skillColor:'#4fc3ff' },
+    { id:1, name:'Red', role:'Berserker', roleColor:'#ff3b30', color:'#3a1a1a', limbColor:'#6a2d2d', speed:280, damage:1.0, skillName:'Flame Kick', skillColor:'#ff3b30' },
+    { id:2, name:'Green', role:'Assassin', roleColor:'#4ade80', color:'#1a3a1a', limbColor:'#2d6a2d', speed:350, damage:1.0, skillName:'Wind Strike', skillColor:'#4ade80' },
+    { id:3, name:'Purple', role:'Mage', roleColor:'#c084fc', color:'#2a1a3a', limbColor:'#4a2d6a', speed:310, damage:1.0, skillName:'Thunder Flash', skillColor:'#c084fc' }
 ];
 
 const Input = {
@@ -393,13 +396,27 @@ const Game = {
     saveData() { 
         try { localStorage.setItem('stickFighterV2', JSON.stringify(PlayerData)); } catch(e) {}
     },
-    toggleFullScreen() {
-        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(err => console.log('全屏失败'));
-        else document.exitFullscreen();
+    // 触发 Poki 广告
+    watchAdForCoins() {
+        if (window.PokiSDK) {
+            PokiSDK.rewardedBreak().then((success) => {
+                if (success) {
+                    PlayerData.coins += 500;
+                    this.saveData(); this.updateCoinUI();
+                    alert('+500 Coins!');
+                } else {
+                    alert('Ad failed or skipped.');
+                }
+            }).catch(()=>{ alert('Ad error.'); });
+        } else {
+            PlayerData.coins += 500;
+            this.saveData(); this.updateCoinUI();
+            alert('Debug: +500 Coins!');
+        }
     },
     applyBtnSize(size) {
         document.getElementById('touch-controls').className = 'btn-size-' + size;
-        document.getElementById('btn-size').innerText = size === 'standard' ? '标准' : (size === 'large' ? '大' : '小');
+        document.getElementById('btn-size').innerText = size === 'standard' ? 'Standard' : (size === 'large' ? 'Large' : 'Small');
     },
     toggleBtnSize() {
         let s = PlayerData.settings.size;
@@ -430,8 +447,8 @@ const Game = {
             const owned = PlayerData.ownedSkins.includes(s.id);
             html += `<div class="item-card ${owned?'owned':''}" onclick="Game.previewSkin('${s.id}')">
                 <div class="item-name" style="color:${s.limbColor}">${s.name}</div>
-                <div class="item-sub">专属外观</div>
-                <div class="buy-btn">${owned ? '已拥有' : '🪙 '+s.price}</div>
+                <div class="item-sub">Exclusive</div>
+                <div class="buy-btn">${owned ? 'Owned' : '🪙 '+s.price}</div>
             </div>`;
         });
         document.getElementById('shop-grid').innerHTML = html;
@@ -441,7 +458,7 @@ const Game = {
         if(PlayerData.coins >= price) {
             PlayerData.coins -= price; PlayerData.upgrades[id]++;
             this.saveData(); this.updateCoinUI(); this.openShop();
-        } else alert('金币不足！');
+        } else alert('Not enough coins!');
     },
     previewSkin(id) {
         const s = SKINS.find(x => x.id === id);
@@ -450,7 +467,7 @@ const Game = {
         document.getElementById('preview-modal').classList.add('active');
         
         const btn = document.getElementById('preview-buy-btn');
-        if(PlayerData.ownedSkins.includes(id)) { btn.innerText = '关闭'; btn.onclick = () => Game.closePreview(); }
+        if(PlayerData.ownedSkins.includes(id)) { btn.innerText = 'Close'; btn.onclick = () => Game.closePreview(); }
         else { btn.innerText = '🪙 ' + s.price; btn.onclick = () => Game.buySkin(s.id, s.price); }
 
         const pCtx = document.getElementById('preview-canvas').getContext('2d');
@@ -481,7 +498,7 @@ const Game = {
         if(PlayerData.coins >= price) {
             PlayerData.coins -= price; PlayerData.ownedSkins.push(id);
             this.saveData(); this.updateCoinUI(); this.closePreview(); this.openShop();
-        } else alert('金币不足！');
+        } else alert('Not enough coins!');
     },
     openTasks() {
         document.getElementById('task-grid').innerHTML = PlayerData.tasks.map(t => {
@@ -489,7 +506,7 @@ const Game = {
             return `<div class="item-card">
                 <div class="item-sub" style="color:#1e293b; font-weight:bold;">${t.text}</div>
                 <div style="font-size:0.8rem; color:#2b6cff;">${t.current}/${t.target}</div>
-                <div class="buy-btn" style="${done?'background:#4ade80;':'background:#e2e8f0; color:#94a3b8;'}" onclick="Game.claimTask(${t.id})">${done ? '领取' : '未完成'}</div>
+                <div class="buy-btn" style="${done?'background:#4ade80;':'background:#e2e8f0; color:#94a3b8;'}" onclick="Game.claimTask(${t.id})">${done ? 'Claim' : 'Locked'}</div>
             </div>`;
         }).join('');
         this.showScreen('tasks');
@@ -509,14 +526,14 @@ const Game = {
     },
     openStats() {
         document.getElementById('stats-content').innerHTML = `
-            最高连击: <span style="color:#ffcc00; font-weight:bold;">${PlayerData.stats.maxCombo} Hits</span><br>
-            最高连胜: <span style="color:#2b6cff; font-weight:bold;">${PlayerData.stats.maxStreak} 场</span><br>
-            街机通关: <span style="color:#16a085; font-weight:bold;">${PlayerData.stats.arcadeClears} 次</span>
+            Max Combo: <span style="color:#ffcc00; font-weight:bold;">${PlayerData.stats.maxCombo} Hits</span><br>
+            Max Win Streak: <span style="color:#2b6cff; font-weight:bold;">${PlayerData.stats.maxStreak}</span><br>
+            Arcade Clears: <span style="color:#16a085; font-weight:bold;">${PlayerData.stats.arcadeClears}</span>
         `;
         this.showScreen('stats');
     },
     openSettings() {
-        document.getElementById('btn-cam').innerText = PlayerData.settings.cam ? '开启' : '关闭';
+        document.getElementById('btn-cam').innerText = PlayerData.settings.cam ? 'ON' : 'OFF';
         document.getElementById('btn-cam').style.background = PlayerData.settings.cam ? '#4ade80' : '#cbd5e1';
         this.showScreen('settings');
     },
@@ -547,7 +564,6 @@ const Game = {
     startBattle(forceMode) { 
         if(forceMode) this.mode = forceMode;
         
-        // ========= Poki 开始游戏 =========
         if (window.PokiSDK) PokiSDK.gameplayStart();
         
         this.p1Skin = SKINS.find(s => s.charId === this.p1Char && PlayerData.ownedSkins.includes(s.id)) || null;
@@ -572,7 +588,15 @@ const Game = {
         this.togglePause(); 
         Engine.running = false; 
         if(window.PokiSDK) PokiSDK.gameplayStop();
-        this.showScreen('menu'); 
+        
+        // Poki 广告断点：退回主菜单时
+        if (window.PokiSDK) {
+            PokiSDK.commercialBreak().then(() => {
+                this.showScreen('menu'); 
+            }).catch(() => { this.showScreen('menu'); });
+        } else {
+            this.showScreen('menu'); 
+        }
     }
 };
 
@@ -652,7 +676,7 @@ class Fighter {
         if (this.isP1) {
             const left = k.KeyA; const right = k.KeyD;
             const jump = k.KeyW; const block = k.KeyS; const down = k.KeyS;
-            if (block && k.KeyK && this.meter >= 100 && !this.isRaging) { this.meter = 0; this.isRaging = true; this.rageTimer = 5.0; engine.spawnHitParticles(this.x, this.y - 40, '#ff3b30', 30); engine.addFloatingText(this.x, this.y - 80, '爆气!!', '#ff3b30'); AudioSys.play('special'); return; }
+            if (block && k.KeyK && this.meter >= 100 && !this.isRaging) { this.meter = 0; this.isRaging = true; this.rageTimer = 5.0; engine.spawnHitParticles(this.x, this.y - 40, '#ff3b30', 30); engine.addFloatingText(this.x, this.y - 80, 'RAGE!!', '#ff3b30'); AudioSys.play('special'); return; }
             this.blocking = block && this.isGrounded && !this.isRaging;
             if (this.blocking) { this.blockTimer += dt; } else { this.blockTimer = 0; }
             if (left && !this.blocking) moveDir -= 1; if (right && !this.blocking) moveDir += 1;
@@ -771,7 +795,7 @@ class GameEngine {
         const fill = document.getElementById(`${prefix}-cd-fill`); const text = document.getElementById(`${prefix}-cd-text`); const mask = document.getElementById('p1-btn-mask'); 
         let cdPercent = fighter.skillCooldown / SKILL_CD; if (cdPercent < 0) cdPercent = 0; fill.style.width = (100 - cdPercent * 100) + '%';
         if (fighter.skillCooldown > 0) { text.innerText = fighter.skillCooldown.toFixed(1) + 's'; text.style.color = '#ef4444'; if (prefix === 'p1' && mask) mask.style.transform = `scaleY(${cdPercent})`; } 
-        else { text.innerText = '就绪'; text.style.color = '#4ade80'; if (prefix === 'p1' && mask) mask.style.transform = 'scaleY(0)'; }
+        else { text.innerText = 'Ready'; text.style.color = '#4ade80'; if (prefix === 'p1' && mask) mask.style.transform = 'scaleY(0)'; }
     }
     checkHit(att, def) {
         if (att.moveHit) return;
@@ -780,10 +804,10 @@ class GameEngine {
         if (dist < range && (def.x - att.x) * att.facing >= 0) {
             att.moveHit = true;
             if (def.blocking) {
-                if (def.blockTimer <= 0.2) { AudioSys.play('block'); def.meter = 100; att.state = 'hurt'; att.hitstun = 1.0; att.stunStars = 1.5; att.flashTimer = 0.2; def.flashTimer = 0.2; this.hitStop = 0.15; this.shake = 25; document.getElementById('slowmo-overlay').classList.add('active'); setTimeout(() => document.getElementById('slowmo-overlay').classList.remove('active'), 150); this.addFloatingText(def.x, def.y - 60, '完美格挡!', '#4fc3ff'); if (navigator.vibrate) navigator.vibrate([50, 50, 50]); Game.updateTaskProgress('block', 1); return; } 
-                else { AudioSys.play('block'); def.hp -= 2; def.vx = att.facing * 150; this.spawnHitParticles(def.x, def.y - 40, '#4ade80', 10); this.addFloatingText(def.x, def.y - 40, '格挡', '#4ade80'); return; }
+                if (def.blockTimer <= 0.2) { AudioSys.play('block'); def.meter = 100; att.state = 'hurt'; att.hitstun = 1.0; att.stunStars = 1.5; att.flashTimer = 0.2; def.flashTimer = 0.2; this.hitStop = 0.15; this.shake = 25; document.getElementById('slowmo-overlay').classList.add('active'); setTimeout(() => document.getElementById('slowmo-overlay').classList.remove('active'), 150); this.addFloatingText(def.x, def.y - 60, 'PARRY!', '#4fc3ff'); if (navigator.vibrate) navigator.vibrate([50, 50, 50]); Game.updateTaskProgress('block', 1); return; } 
+                else { AudioSys.play('block'); def.hp -= 2; def.vx = att.facing * 150; this.spawnHitParticles(def.x, def.y - 40, '#4ade80', 10); this.addFloatingText(def.x, def.y - 40, 'Block', '#4ade80'); return; }
             }
-            let isBackstab = (att.facing > 0 && def.facing > 0) || (att.facing < 0 && def.facing < 0); if(isBackstab) this.addFloatingText(def.x, def.y - 80, '背刺!', '#ff3b30');
+            let isBackstab = (att.facing > 0 && def.facing > 0) || (att.facing < 0 && def.facing < 0); if(isBackstab) this.addFloatingText(def.x, def.y - 80, 'BACKSTAB!', '#ff3b30');
             AudioSys.play('hit'); let dmg = 10; let color = '#fff'; let knockPower = 300;
             if (att.attackType === 'combo1') { dmg = 8; knockPower = 200; } if (att.attackType === 'combo2') { dmg = 10; knockPower = 250; }
             if (att.attackType === 'combo3') { dmg = 15; knockPower = 600; color = '#ff3b30'; def.vy = -600; def.isGrounded = false; def.stunStars = 1.0; }
@@ -816,17 +840,16 @@ class GameEngine {
     }
     triggerKO() { if (this.isSlowMo) return; this.isSlowMo = true; this.slowMoTimer = 1.5; document.getElementById('slowmo-overlay').classList.add('active'); this.showMsg('K.O.'); setTimeout(() => this.endRound(), 1500); }
     endRound() {
-        if (!this.running) return; this.running = false; this.showMsg(this.p1.hp > this.p2.hp ? 'P1 WIN' : 'P2 WIN');
+        if (!this.running) return; this.running = false; this.showMsg(this.p1.hp > this.p2.hp ? 'YOU WIN' : 'YOU LOSE');
         
-        // Poki 结束回合
         if(window.PokiSDK) PokiSDK.gameplayStop();
         
         let reward = 0; if (this.p1.hp > this.p2.hp) { reward = 100; Game.updateTaskProgress('win', 1); } else reward = 30; if(this.mode === 'arcade') reward += 50 * this.stage; 
         PlayerData.coins += reward; Game.saveData(); Game.updateCoinUI();
         setTimeout(() => {
             document.getElementById('center-msg').classList.remove('show');
-            if (this.mode === 'arcade') { if (this.p1.hp > 0) { this.stage++; if (this.stage > 2) { alert('恭喜通关街机模式！'); PlayerData.stats.arcadeClears++; Game.saveData(); Game.showScreen('menu'); } else { Game.startBattle(); } } else { Game.showScreen('menu'); } } 
-            else if (this.mode === 'survival') { if (this.p1.hp > 0) { this.stage++; if(this.stage > PlayerData.stats.maxStreak) { PlayerData.stats.maxStreak = this.stage; Game.saveData(); } this.p1.hp += 100; if(this.p1.hp > this.p1.maxHp) this.p1.hp = this.p1.maxHp; Game.startBattle(); } else { alert('生存结束！连胜 ' + this.stage + ' 场'); Game.showScreen('menu'); } } 
+            if (this.mode === 'arcade') { if (this.p1.hp > 0) { this.stage++; if (this.stage > 2) { alert('Arcade Cleared!'); PlayerData.stats.arcadeClears++; Game.saveData(); Game.showScreen('menu'); } else { Game.startBattle(); } } else { Game.showScreen('menu'); } } 
+            else if (this.mode === 'survival') { if (this.p1.hp > 0) { this.stage++; if(this.stage > PlayerData.stats.maxStreak) { PlayerData.stats.maxStreak = this.stage; Game.saveData(); } this.p1.hp += 100; if(this.p1.hp > this.p1.maxHp) this.p1.hp = this.p1.maxHp; Game.startBattle(); } else { alert('Survival Over! Streak: ' + this.stage); Game.showScreen('menu'); } } 
             else { Game.showScreen('menu'); }
         }, 2000);
     }
@@ -877,7 +900,13 @@ class GameEngine {
     }
 }
 
-window.onload = () => Game.init();
+// 加载完成回调 (Poki 要求)
+window.onload = () => {
+    Game.init();
+    if (window.PokiSDK) {
+        PokiSDK.gameLoadingFinished();
+    }
+};
 </script>
 </body>
 </html>
