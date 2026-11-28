@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Stick Duel 1v1</title>
+<!-- Poki SDK 必须放在 head 内 -->
+<script src="https://game-cdn.poki.com/sdk/v2/poki-sdk.js"></script>
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; }
+    html, body {
+        width:100%; height:100%; overflow:hidden;
+        background:#f8fafc; font-family:'Segoe UI', system-ui, sans-serif;
+        color:#1e293b; touch-action:none;
+    }
+
+    /* ================= 强制横屏容器 ================= */
+    #rotate-wrapper {
+        position: absolute; top: 0; left: 0;
+        width: 100vh; height: 100vw; transform-origin: top left;
+        transform: rotate(90deg) translateY(-100vw);
+        overflow: hidden; display: flex; flex-direction: column; background: #f8fafc;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    @media (orientation: landscape) {
+        #rotate-wrapper { width: 100vw; height: 100vh; height: 100dvh; transform: none; padding-bottom: 0; }
+    }
+
+    #bg-canvas { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; background: radial-gradient(circle at 50% 50%, #ffffff, #e2e8f0); pointer-events: none; transition: opacity 0.5s ease; }
+
+    /* 界面层 */
+    .layer { position:absolute; inset:0; display:flex; flex-direction:column; z-index:10; transition:opacity 0.2s; }
+    .layer.hidden { opacity:0; pointer-events:none; z-index:-1; }
+    
+    /* ================= 主菜单 ================= */
+    #screen-menu { flex-direction: row; align-items: center; justify-content: center; gap: 6vw; padding: 10px; }
+    .menu-left { display: flex; flex-direction: column; align-items: flex-start; z-index: 2;}
+    .title-art { font-size: 4.5rem; font-weight: 900; letter-spacing: 4px; line-height: 1.1; background: linear-gradient(135deg, #2b6cff 0%, #4fc3ff 50%, #7dffcf 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 rgba(43,108,255,0.4)) drop-shadow(0 10px 20px rgba(79,195,255,0.6)); font-style: italic; transform: skewX(-5deg); text-shadow: 2px 2px 10px rgba(255,255,255,0.8); }
+    .menu-right { display: flex; flex-direction: column; justify-content: center; gap: 8px; width: 260px; max-height: 95vh; z-index: 2; }
+    
+    .menu-btn { padding: 9px; border-radius: 10px; background: rgba(255, 255, 255, 0.85); border: 2px solid rgba(255,255,255,0.9); color: #1e293b; text-align: center; font-weight: 900; font-size: 1rem; cursor: pointer; transition: all 0.15s; box-shadow: 0 4px 15px rgba(0,0,0,0.1); backdrop-filter: blur(5px); }
+    .menu-btn:active { transform: scale(0.95); background: rgba(255,255,255,1); }
+    .menu-btn.primary { background: linear-gradient(135deg, rgba(43,108,255,0.9), rgba(79,195,255,0.9)); color: #fff; border: none; box-shadow: 0 5px 15px rgba(43,108,255,0.4); }
+    .menu-btn.warning { background: linear-gradient(135deg, rgba(255,106,61,0.9), rgba(255,166,77,0.9)); color: #fff; border: none; box-shadow: 0 5px 15px rgba(255,106,61,0.4); }
+    
+    .coin-display { font-size: 1.1rem; font-weight: 900; color: #d99a10; text-align: right; margin-bottom: 5px; background: rgba(255,255,255,0.8); padding: 4px 12px; border-radius: 20px; width: fit-content; align-self: flex-end; }
+    .bottom-btns { display: flex; gap: 6px; margin-top: 2px; }
+    .bottom-btns .menu-btn { flex: 1; padding: 6px 0; font-size: 0.8rem; }
+
+    /* ================= 通用面板 ================= */
+    .panel { align-items: center; justify-content: center; z-index: 50; background: rgba(248,250,252,0.95); backdrop-filter: blur(10px); }
+    .panel-title { font-size: 2rem; font-weight: 900; font-style: italic; margin-bottom: 15px; background: linear-gradient(90deg, #2b6cff, #4fc3ff); -webkit-background-clip: text; color: transparent; }
+    
+    .shop-grid { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; justify-content: center; max-width: 90%; }
+    .item-card { width: 110px; height: 130px; padding: 10px; background: #fff; border: 2px solid #e2e8f0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; box-shadow: 0 4px 12px rgba(0,0,0,0.05); cursor: pointer; transition: 0.2s; }
+    .item-card:hover { border-color: #4fc3ff; transform: translateY(-3px); }
+    .item-card.owned { border-color: #4ade80; background: #f0fdf4; }
+    .item-name { font-weight: 800; color: #1e293b; font-size: 0.95rem; text-align: center;}
+    .item-sub { font-size: 0.75rem; color: #64748b; }
+    .buy-btn { padding: 5px 12px; background: #ffcc00; color: #000; font-weight: 800; border-radius: 6px; font-size: 0.8rem; }
+
+    /* 选人界面 */
+    #screen-select { align-items: center; justify-content: center; background: rgba(255,255,255,0.8); backdrop-filter: blur(5px); z-index: 40;}
+    .char-grid { display: flex; gap: 15px; margin-bottom: 20px; }
+    .char-card { width: 95px; height: 130px; border-radius: 12px; background: #fff; border: 2px solid #e2e8f0; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.05); transition: 0.2s; position: relative; overflow: hidden; }
+    .role-tag { position: absolute; top: 0; width: 100%; text-align: center; font-size: 0.65rem; font-weight: bold; color: #fff; padding: 2px 0; }
+    .char-card.p1 { border-color: #2b6cff; box-shadow: 0 0 20px rgba(43,108,255,0.4); transform: scale(1.1); }
+    .char-card.p2 { border-color: #ff6a3d; box-shadow: 0 0 20px rgba(255,106,61,0.4); transform: scale(1.1); }
+    .char-avatar { font-size: 1.8rem; font-weight: 900; margin-top: 15px;}
+    .skill-name { font-size: 0.65rem; color: #64748b; margin-top: 5px; font-weight: bold;}
+
+    /* ================= 游戏界面 ================= */
+    #screen-game { display: none; flex-direction: column; background: #0f172a; color:#fff; z-index: 60;}
+    #screen-game.active { display: flex; }
+    .hud { display: flex; align-items: center; padding: 5px 15px; gap: 15px; background: #0f172a; height: 55px; flex-shrink: 0; position: relative; z-index: 50; }
+    
+    .bar-group { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .bar-group.right { align-items: flex-end; }
+    .hp-wrap { width: 100%; height: 14px; background: #1e293b; border-radius: 4px; overflow: hidden; border: 1px solid #334155; position: relative; }
+    .hp-fill { height: 100%; background: linear-gradient(90deg, #ff3b30, #ffcc00); width: 100%; transition: width 0.2s ease-out; }
+    .bar-group.right .hp-fill { float: right; background: linear-gradient(-90deg, #ff3b30, #ffcc00); }
+    
+    .meter-wrap { width: 80%; height: 6px; background: #1e293b; border-radius: 3px; overflow: hidden; border: 1px solid #334155; }
+    .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #4fc3ff, #c084fc); transition: width 0.1s; }
+    .meter-wrap.full { box-shadow: 0 0 10px #4fc3ff; border-color: #fff; }
+    .meter-wrap.full .meter-fill { background: linear-gradient(90deg, #ffcc00, #ff3b30); }
+
+    .timer { width: 40px; height: 40px; border-radius: 50%; border: 2px solid #4fc3ff; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem; }
+    .pause-btn { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1.3rem; z-index: 100; border: 2px solid rgba(255,255,255,0.4); transition: 0.2s; }
+    .pause-btn:active { background: rgba(255,255,255,0.5); transform: translateY(-50%) scale(0.9); }
+
+    .skill-cd-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 50px; }
+    .cd-text { font-size: 0.7rem; color: #94a3b8; font-weight: bold; margin-bottom: 2px;}
+    .cd-bar-bg { width: 40px; height: 6px; background: #1e293b; border-radius: 3px; overflow: hidden; }
+    .cd-bar-fill { height: 100%; width: 100%; background: #4fc3ff; transition: width 0.1s linear; }
+
+    .canvas-wrap { flex: 1; position: relative; background: #1e293b; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+    #game-canvas { display: block; width: 100%; height: 100%; object-fit: fill; }
+    
+    #slowmo-overlay { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 15; transition: opacity 0.3s; }
+    #slowmo-overlay.active { opacity: 0.6; }
+    #danger-overlay { position: absolute; inset: 0; box-shadow: inset 0 0 100px rgba(255,0,0,0.8); opacity: 0; pointer-events: none; z-index: 14; transition: opacity 0.3s; }
+
+    .center-msg { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); font-size: 3rem; font-weight: 900; font-style: italic; color: #fff; text-shadow: 0 5px 15px #000; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 20; }
+    .center-msg.show { opacity: 1; }
+
+    .combo-text { position: absolute; right: 20%; top: 30%; font-size: 3rem; font-weight: 900; font-style: italic; color: #ffcc00; text-shadow: 0 4px 10px #000; pointer-events: none; z-index: 25; opacity: 0; transition: transform 0.1s; }
+
+    /* 触摸按键 */
+    #touch-controls { position: absolute; inset: 0; z-index: 30; pointer-events: none; display: flex; justify-content: space-between; align-items: flex-end; padding: 10px 30px 50px 30px; }
+    .control-group { display: flex; gap: 12px; pointer-events: auto; align-items: flex-end; }
+    
+    .touch-btn { width: 50px; height: 50px; border-radius: 50%; background: rgba(15,23,42,0.6); border: 2px solid rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: bold; position: relative; overflow: hidden; color:#fff; cursor:pointer; backdrop-filter: blur(2px); transition: 0.1s; }
+    .touch-btn:active { transform: scale(0.9); background: rgba(255,255,255,0.4); }
+    .btn-size-large .touch-btn { width: 60px; height: 60px; font-size: 1rem; }
+    .btn-size-small .touch-btn { width: 40px; height: 40px; font-size: 0.75rem; }
+    
+    .btn-up { margin-bottom: 20px; }
+    .btn-normal { background: rgba(255,255,255,0.3); }
+    .btn-s1 { background: rgba(79,195,255,0.7); border-color: #4fc3ff; } 
+    .btn-block { background: rgba(74,222,128,0.7); border-color: #4ade80; font-size: 1.1rem;}
+    .btn-mask { position: absolute; inset: 0; background: rgba(0,0,0,0.7); border-radius: 50%; transform-origin: bottom; transform: scaleY(0); pointer-events: none; }
+
+    /* 暂停遮罩层 */
+    #screen-pause { background: rgba(15,23,42,0.95); backdrop-filter: blur(8px); z-index: 200; }
+
+    /* 皮肤预览弹窗 */
+    #preview-modal { position: absolute; inset: 0; background: rgba(15,23,42,0.95); z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; }
+    #preview-modal.active { display: flex; }
+</style>
+</head>
+<body>
+
+<div id="rotate-wrapper">
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- 主菜单 -->
+    <div class="layer" id="screen-menu">
+        <div class="menu-left">
+            <div class="title-art">Stick Duel</div>
+        </div>
+        <div class="menu-right">
+            <div class="coin-display" id="menu-coins">🪙 0</div>
+            <div class="menu-btn" style="background:#10b981; color:#fff; border:none; box-shadow:0 4px 15px rgba(16,185,129,0.4);" onclick="Game.toggleFullScreen()">全屏模式</div>
+            <div class="menu-btn primary" onclick="Game.goToSelect('pve')">人机对战</div>
+            <div class="menu-btn warning" onclick="Game.goToSelect('arcade')">街机闯关</div>
+            <div class="menu-btn warning" onclick="Game.goToSelect('survival')">生存无尽</div>
+            <div class="menu-btn" style="color:#16a085; border-color:#16a085;" onclick="Game.startBattle('train')">木桩练习场</div>
+            <div class="menu-btn" style="border-color:#ffcc00; color:#d99a10;" onclick="Game.openShop()">养成 / 皮肤</div>
+            <div class="bottom-btns">
+                <div class="menu-btn" onclick="Game.openTasks()">任务</div>
+                <div class="menu-btn" onclick="Game.openStats()">战绩</div>
+                <div class="menu-btn" onclick="Game.openSettings()">设置</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 商店 -->
+    <div class="layer hidden panel" id="screen-shop">
+        <div class="panel-title">养成与皮肤</div>
+        <div class="shop-grid" id="shop-grid"></div>
+        <button class="menu-btn" style="padding:10px 30px;" onclick="Game.showScreen('menu')">返回</button>
+    </div>
+
+    <!-- 皮肤预览弹窗【补全】 -->
+    <div id="preview-modal">
+        <div class="panel-title" id="preview-title">皮肤</div>
+        <canvas id="preview-canvas" width="200" height="200" style="background:#1e293b; border-radius:50%; margin-bottom:15px;"></canvas>
+        <div style="display:flex; gap:20px;">
+            <button class="menu-btn" onclick="Game.closePreview()">取消</button>
+            <button class="menu-btn primary" id="preview-buy-btn">购买</button>
+        </div>
+    </div>
+
+    <!-- 任务 -->
+    <div class="layer hidden panel" id="screen-tasks">
+        <div class="panel-title">每日任务</div>
+        <div class="shop-grid" id="task-grid"></div>
+        <button class="menu-btn" style="padding:10px 30px;" onclick="Game.showScreen('menu')">返回</button>
+    </div>
+
+    <!-- 战绩 -->
+    <div class="layer hidden panel" id="screen-stats">
+        <div class="panel-title">历史战绩</div>
+        <div style="font-size:1.2rem; line-height:2; text-align:left; background:#fff; padding:20px 40px; border-radius:10px; border:2px solid #e2e8f0; color:#334155;" id="stats-content"></div>
+        <button class="menu-btn" style="padding:10px 30px; margin-top:20px;" onclick="Game.showScreen('menu')">返回</button>
+    </div>
+
+    <!-- 设置 -->
+    <div class="layer hidden panel" id="screen-settings">
+        <div class="panel-title">游戏设置</div>
+        <div class="setting-row" style="display:flex; justify-content:space-between; width:320px; margin-bottom:15px; background:#fff; padding:10px 15px; border-radius:8px; border:1px solid #e2e8f0;">
+            <span style="font-weight:bold;">动态镜头</span>
+            <div class="setting-btn" id="btn-cam" onclick="Game.toggleSetting('cam')" style="padding:5px 15px; background:#cbd5e1; border-radius:5px; cursor:pointer;">开启</div>
+        </div>
+        <div class="setting-row" style="display:flex; justify-content:space-between; width:320px; margin-bottom:15px; background:#fff; padding:10px 15px; border-radius:8px; border:1px solid #e2e8f0;">
+            <span style="font-weight:bold;">按键大小</span>
+            <div class="setting-btn" id="btn-size" onclick="Game.toggleBtnSize()" style="padding:5px 15px; background:#4ade80; border-radius:5px; cursor:pointer; color:#000;">标准</div>
+        </div>
+        <button class="menu-btn" style="padding:10px 30px; margin-top:10px;" onclick="Game.showScreen('menu')">返回</button>
+    </div>
+
+    <!-- 选人 -->
+    <div class="layer hidden panel" id="screen-select">
+        <div class="panel-title">选择角色</div>
+        <div class="char-grid" id="char-grid"></div>
+        <div style="display:flex; gap:15px; margin-top:10px;">
+            <button class="menu-btn" style="padding:8px 20px;" onclick="Game.showScreen('menu')">返回</button>
+            <button class="menu-btn primary" style="padding:8px 20px;" onclick="Game.startBattle()">开战</button>
+        </div>
+    </div>
+
+    <!-- 游戏界面 -->
+    <div class="layer hidden" id="screen-game">
+        <div class="hud">
+            <div class="bar-group">
+                <div class="hp-wrap"><div class="hp-fill" id="p1-hp"></div></div>
+                <div class="meter-wrap" id="p1-meter-wrap"><div class="meter-fill" id="p1-meter"></div></div>
+            </div>
+            
+            <div class="skill-cd-wrap">
+                <div class="cd-text" id="p1-cd-text">就绪</div>
+                <div class="cd-bar-bg"><div class="cd-bar-fill" id="p1-cd-fill"></div></div>
+            </div>
+            
+            <div class="timer" id="timer">60</div>
+            
+            <div class="skill-cd-wrap">
+                <div class="cd-text" id="p2-cd-text">就绪</div>
+                <div class="cd-bar-bg"><div class="cd-bar-fill" id="p2-cd-fill"></div></div>
+            </div>
+            
+            <div class="bar-group right">
+                <div class="hp-wrap"><div class="hp-fill" id="p2-hp"></div></div>
+                <div class="meter-wrap" id="p2-meter-wrap"><div class="meter-fill" id="p2-meter"></div></div>
+            </div>
+
+            <div class="pause-btn" onclick="Game.togglePause()">⚙️</div>
+        </div>
+        <div class="canvas-wrap">
+            <canvas id="game-canvas" width="800" height="400"></canvas>
+            <div id="slowmo-overlay"></div>
+            <div id="danger-overlay"></div>
+            <div class="center-msg" id="center-msg">ROUND 1</div>
+            <div class="combo-text" id="combo-text-ui">2 HITS!</div>
+            
+            <div id="touch-controls" class="btn-size-standard">
+                <div class="control-group">
+                    <div class="touch-btn" ontouchstart="Input.setKey('KeyA', 1)" ontouchend="Input.setKey('KeyA', 0)">←</div>
+                    <div class="touch-btn" ontouchstart="Input.setKey('KeyD', 1)" ontouchend="Input.setKey('KeyD', 0)">→</div>
+                    <div class="touch-btn btn-up" ontouchstart="Input.setKey('KeyW', 1)" ontouchend="Input.setKey('KeyW', 0)">跳</div>
+                </div>
+                <div class="control-group">
+                    <div class="touch-btn btn-block" ontouchstart="Input.setKey('KeyS', 1)" ontouchend="Input.setKey('KeyS', 0)">盾</div>
+                    <div class="touch-btn btn-normal" ontouchstart="Input.setKey('KeyJ', 1)" ontouchend="Input.setKey('KeyJ', 0)">普攻</div>
+                    <div class="touch-btn btn-s1" ontouchstart="Input.setKey('KeyK', 1)" ontouchend="Input.setKey('KeyK', 0)">
+                        专属
+                        <div class="btn-mask" id="p1-btn-mask"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 暂停菜单 -->
+    <div class="layer hidden panel" id="screen-pause">
+        <div class="panel-title">游戏暂停</div>
+        <div style="display:flex; flex-direction:column; gap:15px; width:200px;">
+            <button class="menu-btn primary" onclick="Game.togglePause()">继续游戏</button>
+            <button class="menu-btn" onclick="Game.restartCurrent()">重新开始</button>
+            <button class="menu-btn warning" onclick="Game.quitToMenu()">退出到主菜单</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const CANVAS_W = 800, CANVAS_H = 400, GROUND_Y = 330;
+const GRAVITY = 2000, JUMP_VELOCITY = -750;
+const SKILL_CD = 3.0; 
+
+// ================= 动态背景 =================
+const bgCanvas = document.getElementById('bg-canvas');
+const bgCtx = bgCanvas.getContext('2d');
+let bgTime = 0;
+
+function drawBgAnimation() {
+    if(document.getElementById('screen-game').classList.contains('active')) return; 
+    if(bgCanvas.width !== window.innerWidth || bgCanvas.height !== window.innerHeight) {
+        bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight;
+    }
+    bgTime += 0.04;
+    bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+    let grd = bgCtx.createRadialGradient(bgCanvas.width/2, bgCanvas.height/2, 50, bgCanvas.width/2, bgCanvas.height/2, bgCanvas.width/1.5);
+    grd.addColorStop(0, '#ffffff'); grd.addColorStop(1, '#e2e8f0');
+    bgCtx.fillStyle = grd; bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+    bgCtx.save();
+    bgCtx.translate(bgCanvas.width/2, bgCanvas.height/2 + 50);
+    bgCtx.scale(1.5, 1.5);
+    const sway1 = Math.sin(bgTime * 2) * 20; const sway2 = Math.cos(bgTime * 2) * 20;
+    const punch1 = Math.max(0, Math.sin(bgTime * 4) * 15); const punch2 = Math.max(0, Math.cos(bgTime * 4) * 15);
+    drawBgFighter(bgCtx, -80 + sway1, -Math.abs(Math.sin(bgTime * 3)) * 10, 1, '#cbd5e1', punch1, Math.sin(bgTime*3)*10);
+    drawBgFighter(bgCtx, 80 + sway2, -Math.abs(Math.cos(bgTime * 3)) * 10, -1, '#cbd5e1', punch2, Math.cos(bgTime*3)*10);
+    bgCtx.restore();
+    requestAnimationFrame(drawBgAnimation);
+}
+function drawBgFighter(ctx, x, y, facing, color, punch, legSwing) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(facing, 1);
+    ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.arc(0, -50, 8, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -42); ctx.lineTo(0, -15); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(-8 + legSwing, 10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(8 - legSwing, 10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -35); ctx.lineTo(-10, -20); ctx.stroke(); 
+    ctx.beginPath(); ctx.moveTo(0, -35); ctx.lineTo(10 + punch * 2, -30 - punch); ctx.stroke();
+    ctx.restore();
+}
+requestAnimationFrame(drawBgAnimation);
+
+// ================= 数据 (无痕模式兼容) =================
+let PlayerData = null;
+try {
+    const raw = localStorage.getItem('stickFighterV2');
+    PlayerData = raw ? JSON.parse(raw) : null;
+} catch (e) {
+    PlayerData = null;
+}
+
+if(!PlayerData) {
+    PlayerData = { 
+        coins: 500, ownedSkins: [], tasks: [], stats: { maxCombo: 0, maxStreak: 0, arcadeClears: 0 }, settings: { cam: true, size: 'standard' },
+        upgrades: { hp: 0, atk: 0, spd: 0 }
+    };
+}
+if(PlayerData.tasks.length === 0) {
+    PlayerData.tasks = [
+        { id: 1, text: '赢得一场比赛', target: 1, current: 0, reward: 100 },
+        { id: 2, text: '达成5连击', target: 5, current: 0, reward: 150 },
+        { id: 3, text: '触发1次完美格挡', target: 1, current: 0, reward: 200 }
+    ];
+}
+
+const SKINS = [
+    { id: 'shadow', name: '暗影蓝影', price: 500, charId: 0, color: '#000000', limbColor: '#333333' },
+    { id: 'gold', name: '黄金赤焰', price: 800, charId: 1, color: '#d4af37', limbColor: '#ffcc00' },
+    { id: 'cyber', name: '赛博绿风', price: 1200, charId: 2, color: '#00ffcc', limbColor: '#0088ff' }
+];
+
+const UPGRADES = [
+    { id: 'hp', name: '生命上限', desc: '+50 生命/级', basePrice: 200 },
+    { id: 'atk', name: '攻击力', desc: '+5% 伤害/级', basePrice: 300 },
+    { id: 'spd', name: '移动速度', desc: '+3% 移速/级', basePrice: 250 }
+];
+
+const AudioSys = {
+    ctx: null,
+    init() { if(!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+    play(type) {
+        if(!this.ctx) return;
+        const t = this.ctx.currentTime; const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        if(type === 'hit') { osc.type='square'; osc.frequency.setValueAtTime(150,t); osc.frequency.exponentialRampToValueAtTime(50,t+0.1); gain.gain.setValueAtTime(0.2,t); gain.gain.exponentialRampToValueAtTime(0.01,t+0.1); osc.start(t); osc.stop(t+0.1); }
+        else if(type === 'block') { osc.type='triangle'; osc.frequency.setValueAtTime(800,t); osc.frequency.exponentialRampToValueAtTime(200,t+0.1); gain.gain.setValueAtTime(0.2,t); gain.gain.exponentialRampToValueAtTime(0.01,t+0.1); osc.start(t); osc.stop(t+0.1); }
+        else { osc.type='sine'; osc.frequency.setValueAtTime(400,t); osc.frequency.exponentialRampToValueAtTime(100,t+0.1); gain.gain.setValueAtTime(0.1,t); gain.gain.exponentialRampToValueAtTime(0.01,t+0.1); osc.start(t); osc.stop(t+0.1); }
+    }
+};
+
+const CHAR_DATA = [
+    { id:0, name:'蓝影', role:'射手', roleColor:'#4fc3ff', color:'#1a2a3a', limbColor:'#2d4a6a', speed:300, damage:1.0, skillName:'波动拳', skillColor:'#4fc3ff' },
+    { id:1, name:'赤焰', role:'狂战', roleColor:'#ff3b30', color:'#3a1a1a', limbColor:'#6a2d2d', speed:280, damage:1.0, skillName:'烈火踢', skillColor:'#ff3b30' },
+    { id:2, name:'绿风', role:'刺客', roleColor:'#4ade80', color:'#1a3a1a', limbColor:'#2d6a2d', speed:350, damage:1.0, skillName:'疾风连刺', skillColor:'#4ade80' },
+    { id:3, name:'紫电', role:'法师', roleColor:'#c084fc', color:'#2a1a3a', limbColor:'#4a2d6a', speed:310, damage:1.0, skillName:'雷霆闪', skillColor:'#c084fc' }
+];
+
+const Input = {
+    keys: { KeyA:0, KeyD:0, KeyW:0, KeyS:0, KeyJ:0, KeyK:0, ArrowLeft:0, ArrowRight:0, ArrowUp:0, ArrowDown:0, Numpad1:0, Numpad2:0 },
+    pressed: { KeyW:0, KeyJ:0, KeyK:0, ArrowUp:0, Numpad1:0, Numpad2:0 },
+    init() {
+        window.addEventListener('keydown', e => { if(this.keys[e.code] !== undefined) { if(!this.keys[e.code] && this.pressed[e.code] !== undefined) this.pressed[e.code] = 1; this.keys[e.code] = 1; } });
+        window.addEventListener('keyup', e => { if(this.keys[e.code] !== undefined) this.keys[e.code] = 0; });
+    },
+    setKey(code, val) { if(val === 1 && this.keys[code] === 0 && this.pressed[code] !== undefined) this.pressed[code] = 1; this.keys[code] = val; },
+    clearPressed() { for(let k in this.pressed) this.pressed[k] = 0; }
+};
+
+const Game = {
+    mode: 'pve', p1Char: 0, p2Char: 1, arcadeStage: 0,
+    isPaused: false, p1Skin: null, p2Skin: null, previewSkin: null, previewAnimId: null,
+    init() { 
+        Input.init(); this.buildGrid(); this.updateCoinUI(); window.Engine = new GameEngine(); Engine.init(); 
+        this.applyBtnSize(PlayerData.settings.size);
+    },
+    saveData() { 
+        try { localStorage.setItem('stickFighterV2', JSON.stringify(PlayerData)); } catch(e) {}
+    },
+    toggleFullScreen() {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(err => console.log('全屏失败'));
+        else document.exitFullscreen();
+    },
+    applyBtnSize(size) {
+        document.getElementById('touch-controls').className = 'btn-size-' + size;
+        document.getElementById('btn-size').innerText = size === 'standard' ? '标准' : (size === 'large' ? '大' : '小');
+    },
+    toggleBtnSize() {
+        let s = PlayerData.settings.size;
+        if(s === 'standard') s = 'large'; else if(s === 'large') s = 'small'; else s = 'standard';
+        PlayerData.settings.size = s;
+        this.saveData(); this.applyBtnSize(s);
+    },
+    showScreen(name) {
+        document.querySelectorAll('.layer').forEach(el => el.classList.add('hidden'));
+        document.getElementById('screen-' + name).classList.remove('hidden');
+        if(name === 'game') { document.getElementById('screen-game').classList.add('active'); bgCanvas.style.opacity = '0'; } 
+        else { document.getElementById('screen-game').classList.remove('active'); bgCanvas.style.opacity = '1'; }
+    },
+    updateCoinUI() { document.getElementById('menu-coins').innerText = '🪙 ' + PlayerData.coins; },
+    
+    openShop() {
+        let html = '';
+        UPGRADES.forEach(u => {
+            let lv = PlayerData.upgrades[u.id];
+            let price = u.basePrice + lv * 100;
+            html += `<div class="item-card" onclick="Game.buyUpgrade('${u.id}', ${price})">
+                <div class="item-name" style="color:#10b981">${u.name} Lv.${lv}</div>
+                <div class="item-sub">${u.desc}</div>
+                <div class="buy-btn">🪙 ${price}</div>
+            </div>`;
+        });
+        SKINS.forEach(s => {
+            const owned = PlayerData.ownedSkins.includes(s.id);
+            html += `<div class="item-card ${owned?'owned':''}" onclick="Game.previewSkin('${s.id}')">
+                <div class="item-name" style="color:${s.limbColor}">${s.name}</div>
+                <div class="item-sub">专属外观</div>
+                <div class="buy-btn">${owned ? '已拥有' : '🪙 '+s.price}</div>
+            </div>`;
+        });
+        document.getElementById('shop-grid').innerHTML = html;
+        this.showScreen('shop');
+    },
+    buyUpgrade(id, price) {
+        if(PlayerData.coins >= price) {
+            PlayerData.coins -= price; PlayerData.upgrades[id]++;
+            this.saveData(); this.updateCoinUI(); this.openShop();
+        } else alert('金币不足！');
+    },
+    previewSkin(id) {
+        const s = SKINS.find(x => x.id === id);
+        this.previewSkin = s;
+        document.getElementById('preview-title').innerText = s.name;
+        document.getElementById('preview-modal').classList.add('active');
+        
+        const btn = document.getElementById('preview-buy-btn');
+        if(PlayerData.ownedSkins.includes(id)) { btn.innerText = '关闭'; btn.onclick = () => Game.closePreview(); }
+        else { btn.innerText = '🪙 ' + s.price; btn.onclick = () => Game.buySkin(s.id, s.price); }
+
+        const pCtx = document.getElementById('preview-canvas').getContext('2d');
+        let time = 0;
+        const drawPreview = () => {
+            time += 0.05;
+            pCtx.clearRect(0,0,200,200);
+            pCtx.save(); pCtx.translate(100, 140); pCtx.scale(1.5, 1.5);
+            const sway = Math.sin(time)*5;
+            pCtx.lineCap='round'; pCtx.lineJoin='round';
+            pCtx.beginPath(); pCtx.ellipse(0, 50, 25, 5, 0, 0, Math.PI*2); pCtx.fillStyle='rgba(0,0,0,0.1)'; pCtx.fill();
+            pCtx.strokeStyle=s.limbColor; pCtx.lineWidth=6;
+            pCtx.beginPath(); pCtx.moveTo(0, 10); pCtx.lineTo(-10, 30); pCtx.lineTo(-10, 50); pCtx.stroke();
+            pCtx.beginPath(); pCtx.moveTo(0, 10); pCtx.lineTo(10, 30); pCtx.lineTo(10, 50); pCtx.stroke();
+            pCtx.strokeStyle=s.color; pCtx.lineWidth=7;
+            pCtx.beginPath(); pCtx.moveTo(0, 10); pCtx.lineTo(0, -25); pCtx.stroke();
+            pCtx.beginPath(); pCtx.arc(0, -40, 14, 0, Math.PI*2); pCtx.stroke();
+            pCtx.strokeStyle=s.limbColor; pCtx.lineWidth=5;
+            pCtx.beginPath(); pCtx.moveTo(0, -20); pCtx.lineTo(-15, -5 + sway); pCtx.lineTo(-20, 5 + sway); pCtx.stroke();
+            pCtx.beginPath(); pCtx.moveTo(0, -20); pCtx.lineTo(15, -5 - sway); pCtx.lineTo(20, 5 - sway); pCtx.stroke();
+            pCtx.restore();
+            this.previewAnimId = requestAnimationFrame(drawPreview);
+        };
+        drawPreview();
+    },
+    closePreview() { cancelAnimationFrame(this.previewAnimId); document.getElementById('preview-modal').classList.remove('active'); },
+    buySkin(id, price) {
+        if(PlayerData.coins >= price) {
+            PlayerData.coins -= price; PlayerData.ownedSkins.push(id);
+            this.saveData(); this.updateCoinUI(); this.closePreview(); this.openShop();
+        } else alert('金币不足！');
+    },
+    openTasks() {
+        document.getElementById('task-grid').innerHTML = PlayerData.tasks.map(t => {
+            const done = t.current >= t.target;
+            return `<div class="item-card">
+                <div class="item-sub" style="color:#1e293b; font-weight:bold;">${t.text}</div>
+                <div style="font-size:0.8rem; color:#2b6cff;">${t.current}/${t.target}</div>
+                <div class="buy-btn" style="${done?'background:#4ade80;':'background:#e2e8f0; color:#94a3b8;'}" onclick="Game.claimTask(${t.id})">${done ? '领取' : '未完成'}</div>
+            </div>`;
+        }).join('');
+        this.showScreen('tasks');
+    },
+    claimTask(id) {
+        const t = PlayerData.tasks.find(x => x.id === id);
+        if(t && t.current >= t.target) { PlayerData.coins += t.reward; t.current = 0; this.saveData(); this.updateCoinUI(); this.openTasks(); }
+    },
+    updateTaskProgress(type, amount) {
+        let changed = false;
+        PlayerData.tasks.forEach(t => {
+            if(t.id === 1 && type === 'win') { t.current += amount; changed = true; }
+            if(t.id === 2 && type === 'combo') { t.current = Math.max(t.current, amount); changed = true; }
+            if(t.id === 3 && type === 'block') { t.current += amount; changed = true; }
+        });
+        if(changed) this.saveData();
+    },
+    openStats() {
+        document.getElementById('stats-content').innerHTML = `
+            最高连击: <span style="color:#ffcc00; font-weight:bold;">${PlayerData.stats.maxCombo} Hits</span><br>
+            最高连胜: <span style="color:#2b6cff; font-weight:bold;">${PlayerData.stats.maxStreak} 场</span><br>
+            街机通关: <span style="color:#16a085; font-weight:bold;">${PlayerData.stats.arcadeClears} 次</span>
+        `;
+        this.showScreen('stats');
+    },
+    openSettings() {
+        document.getElementById('btn-cam').innerText = PlayerData.settings.cam ? '开启' : '关闭';
+        document.getElementById('btn-cam').style.background = PlayerData.settings.cam ? '#4ade80' : '#cbd5e1';
+        this.showScreen('settings');
+    },
+    toggleSetting(key) { PlayerData.settings[key] = !PlayerData.settings[key]; this.saveData(); this.openSettings(); },
+    buildGrid() {
+        document.getElementById('char-grid').innerHTML = CHAR_DATA.map(c => `
+            <div class="char-card" id="card-${c.id}" onclick="Game.selectChar(${c.id})">
+                <div class="role-tag" style="background:${c.roleColor}">${c.role}</div>
+                <div class="char-avatar" style="color:${c.limbColor}">${c.name[0]}</div>
+                <div style="font-size:0.9rem; font-weight:800; margin-top:2px; color:#1e293b;">${c.name}</div>
+                <div class="skill-name">${c.skillName}</div>
+            </div>`).join('');
+    },
+    goToSelect(mode) {
+        this.mode = mode; this.p1Char = 0; this.p2Char = 1; this.arcadeStage = 0;
+        if(mode === 'arcade' || mode === 'survival') { this.startBattle(); return; }
+        this.updateUI(); this.showScreen('select'); AudioSys.init(); 
+    },
+    selectChar(id) {
+        this.p1Char = id; this.p2Char = Math.floor(Math.random() * 4);
+        this.updateUI();
+    },
+    updateUI() {
+        document.querySelectorAll('.char-card').forEach(el => el.className = 'char-card');
+        document.getElementById(`card-${this.p1Char}`).classList.add('p1');
+        document.getElementById(`card-${this.p2Char}`).classList.add('p2');
+    },
+    startBattle(forceMode) { 
+        if(forceMode) this.mode = forceMode;
+        
+        // ========= Poki 开始游戏 =========
+        if (window.PokiSDK) PokiSDK.gameplayStart();
+        
+        this.p1Skin = SKINS.find(s => s.charId === this.p1Char && PlayerData.ownedSkins.includes(s.id)) || null;
+        this.p2Skin = SKINS.find(s => s.charId === this.p2Char && PlayerData.ownedSkins.includes(s.id)) || null;
+        this.showScreen('game'); AudioSys.init(); this.isPaused = false;
+        Engine.start(this.mode, this.p1Char, this.p2Char, this.arcadeStage); 
+    },
+    togglePause() {
+        this.isPaused = !this.isPaused;
+        if(this.isPaused) {
+            document.getElementById('screen-pause').classList.remove('hidden');
+            if(window.PokiSDK) PokiSDK.gameplayStop();
+        }
+        else {
+            document.getElementById('screen-pause').classList.add('hidden');
+            Engine.lastTime = performance.now();
+            if(window.PokiSDK) PokiSDK.gameplayStart();
+        }
+    },
+    restartCurrent() { this.togglePause(); this.arcadeStage = this.mode === 'arcade' ? 0 : this.arcadeStage; this.startBattle(); },
+    quitToMenu() { 
+        this.togglePause(); 
+        Engine.running = false; 
+        if(window.PokiSDK) PokiSDK.gameplayStop();
+        this.showScreen('menu'); 
+    }
+};
+
+class Projectile {
+    constructor(x, y, facing, color, damage, owner, isBig=false) {
+        this.x=x; this.y=y; this.facing=facing; this.color=color; this.damage=damage; this.owner=owner;
+        this.vx=isBig ? 500 : 800; this.life=2; this.dead=false; this.radius = isBig ? 35 : 15;
+    }
+    update(dt, opp) {
+        this.x += this.facing * this.vx * dt; this.life -= dt;
+        if(this.life <= 0 || this.x < 0 || this.x > CANVAS_W) this.dead = true;
+        if(!this.dead && Math.abs(this.x - opp.x) < 40 && Math.abs(this.y - (opp.y - 40)) < 60) {
+            this.dead = true; opp.hp -= this.damage; opp.vx = this.facing * 500; opp.state = 'hurt'; opp.hitstun = 0.3; opp.flashTimer = 0.1;
+            Engine.hitStop = 0.06; Engine.shake = 12; Engine.spawnHitParticles(this.x, this.y, this.color, 20); AudioSys.play('hit');
+            if (navigator.vibrate) navigator.vibrate(30);
+        }
+    }
+    draw(ctx) {
+        ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2); 
+        ctx.fillStyle = this.color; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+    }
+}
+
+class Fighter {
+    constructor(x, isP1, id, isBoss = false) {
+        this.x = x; this.y = GROUND_Y - 100; this.vy = 0; this.vx = 0;
+        this.isP1 = isP1; this.charData = JSON.parse(JSON.stringify(CHAR_DATA[id]));
+        const skin = isP1 ? Game.p1Skin : Game.p2Skin;
+        if(skin && !isBoss) { this.charData.color = skin.color; this.charData.limbColor = skin.limbColor; }
+        if(isBoss) { this.charData.color = '#d4af37'; this.charData.limbColor = '#ffcc00'; this.charData.damage = 1.5; }
+        
+        let up = isP1 ? PlayerData.upgrades : { hp:0, atk:0, spd:0 };
+        this.maxHp = 400 + up.hp * 50; 
+        this.hp = this.maxHp; 
+        this.meter = 0; this.facing = isP1 ? 1 : -1;
+        this.charData.speed += up.spd * 10;
+        
+        this.state = 'intro'; this.hitstun = 0; this.isGrounded = false; this.walkPhase = 0; 
+        this.attackTimer = 0; this.attackType = null; this.moveHit = false; this.attackCooldown = 0; this.skillCooldown = 0; 
+        this.flashTimer = 0; this.tilt = 0; this.burnTime = 0; this.comboIndex = 0; this.comboWindow = 0; this.comboHits = 0; 
+        this.canRecover = false; this.aiThink = 0; this.aiAction = 'idle'; this.stunStars = 0; 
+        this.blocking = false; this.blockTimer = 0; this.isRaging = false; this.rageTimer = 0; this.isLowHp = false;
+        
+        this.ghosts = []; 
+    }
+    update(opp, engine, dt) {
+        if (dt > 0.05) dt = 0.05; 
+        if (this.state === 'intro') { if (this.y >= GROUND_Y) { this.y = GROUND_Y; this.vy = 0; this.isGrounded = true; this.state = 'idle'; } this.physics(dt); return; }
+        
+        if (Math.abs(this.vx) > 800) {
+            this.ghosts.push({x: this.x, y: this.y, facing: this.facing, c: this.charData.color, l: this.charData.limbColor, life: 0.2});
+        }
+        for(let i=this.ghosts.length-1; i>=0; i--) { this.ghosts[i].life -= dt; if(this.ghosts[i].life <= 0) this.ghosts.splice(i,1); }
+
+        if (this.attackCooldown > 0) this.attackCooldown -= dt;
+        if (this.skillCooldown > 0) this.skillCooldown -= dt;
+        if (this.flashTimer > 0) this.flashTimer -= dt;
+        if (this.attackTimer > 0) this.attackTimer -= dt;
+        if (this.rageTimer > 0) { this.rageTimer -= dt; if(this.rageTimer<=0) this.isRaging = false; }
+        this.isLowHp = this.hp <= this.maxHp * 0.2;
+        if (this.burnTime > 0) { this.burnTime -= dt; this.hp -= 3 * dt; if (Math.random() < 0.1) engine.spawnHitParticles(this.x, this.y - 40, '#ff3b30', 1); }
+        if (this.comboWindow > 0) { this.comboWindow -= dt; if (this.comboWindow <= 0) { this.comboIndex = 0; this.comboHits = 0; } }
+        if (this.state === 'hurt') {
+            this.blocking = false;
+            if (this.hitstun > 0) this.hitstun -= dt; else this.state = 'idle';
+            this.tilt += (-0.4 - this.tilt) * 10 * dt; 
+            if (!this.isGrounded && this.vy > 0) this.canRecover = true;
+            if (this.canRecover) {
+                const k = Input.keys, p = Input.pressed;
+                if (this.isP1 ? p.KeyW : p.ArrowUp) { this.state = 'idle'; this.hitstun = 0; this.vy = -400; this.vx = -this.facing * 300; this.canRecover = false; engine.spawnHitParticles(this.x, this.y, '#fff', 10); }
+            }
+            this.physics(dt); return;
+        } else { this.tilt += (0 - this.tilt) * 10 * dt; this.canRecover = false; }
+        let moveDir = 0; const k = Input.keys, p = Input.pressed;
+        
+        if (this.isP1) {
+            const left = k.KeyA; const right = k.KeyD;
+            const jump = k.KeyW; const block = k.KeyS; const down = k.KeyS;
+            if (block && k.KeyK && this.meter >= 100 && !this.isRaging) { this.meter = 0; this.isRaging = true; this.rageTimer = 5.0; engine.spawnHitParticles(this.x, this.y - 40, '#ff3b30', 30); engine.addFloatingText(this.x, this.y - 80, '爆气!!', '#ff3b30'); AudioSys.play('special'); return; }
+            this.blocking = block && this.isGrounded && !this.isRaging;
+            if (this.blocking) { this.blockTimer += dt; } else { this.blockTimer = 0; }
+            if (left && !this.blocking) moveDir -= 1; if (right && !this.blocking) moveDir += 1;
+            if (jump && this.isGrounded && !this.blocking) { this.vy = JUMP_VELOCITY; this.isGrounded = false; }
+            if (this.attackCooldown <= 0 && this.attackTimer <= 0 && !this.blocking) {
+                if (p.KeyK && this.skillCooldown <= 0) { this.startAttack('skill', engine); p.KeyK = 0; }
+                if (!this.isGrounded && down && p.KeyJ) { this.attackType = 'dive'; this.attackTimer = 0.4; this.vy = 1500; this.moveHit = false; p.KeyJ = 0; AudioSys.play('swing'); } 
+                else { if (p.KeyJ) { this.startAttack('combo', engine); p.KeyJ = 0; } }
+            }
+        } else {
+            this.blocking = false; const dist = Math.abs(this.x - opp.x); this.facing = opp.x > this.x ? 1 : -1;
+            this.aiThink -= dt;
+            if (this.aiThink <= 0) {
+                this.aiThink = 0.2 + Math.random() * 0.3; 
+                if (dist > 100) this.aiAction = 'approach'; else if (dist < 45) this.aiAction = 'retreat';
+                else { if (this.attackCooldown <= 0 && this.attackTimer <= 0) { if (this.skillCooldown <= 0 && Math.random() < 0.4) this.startAttack('skill', engine); else this.startAttack('combo', engine); } this.aiAction = Math.random() > 0.5 ? 'approach' : 'idle'; }
+                if (this.isGrounded && Math.random() < 0.1) { this.vy = JUMP_VELOCITY; this.isGrounded = false; }
+            }
+            if (this.aiAction === 'approach') moveDir = this.facing; if (this.aiAction === 'retreat') moveDir = -this.facing;
+        }
+        if (moveDir !== 0) {
+            let spd = this.charData.speed; if (this.isLowHp) spd *= 1.2; this.x += moveDir * spd * dt;
+            if (this.attackTimer <= 0) this.facing = moveDir; this.walkPhase += 10 * dt; this.state = 'walk';
+        } else { if (this.isGrounded && this.attackTimer <= 0) this.state = 'idle'; }
+        this.x = Math.max(40, Math.min(CANVAS_W - 40, this.x)); this.physics(dt);
+    }
+    startAttack(type, engine) {
+        if (type === 'combo') {
+            if (this.comboWindow <= 0) this.comboIndex = 1; else this.comboIndex = this.comboIndex >= 3 ? 1 : this.comboIndex + 1;
+            this.comboWindow = 0.6; this.attackType = 'combo' + this.comboIndex; this.attackTimer = 0.25; this.attackCooldown = 0.1; AudioSys.play('swing');
+            
+            if(this.charData.id === 0 && this.comboIndex === 1) {
+                engine.projectiles.push(new Projectile(this.x + this.facing * 30, this.y - 40, this.facing, this.charData.skillColor, 8, this));
+            }
+        } else {
+            this.attackType = 'skill'; this.attackCooldown = 0.6; this.skillCooldown = SKILL_CD; this.attackTimer = 0.5; AudioSys.play('special');
+            
+            if (this.charData.id === 0) {
+                engine.projectiles.push(new Projectile(this.x + this.facing * 40, this.y - 50, this.facing, this.charData.skillColor, 15, this, true));
+            } else if (this.charData.id === 1) {
+                this.state = 'attack'; this.isRaging = true; this.rageTimer = 0.6;
+            } else if (this.charData.id === 2) {
+                this.vx = this.facing * 1500; this.flashTimer = 0.5; 
+            } else if (this.charData.id === 3) {
+                let targetX = this.x - this.facing * 120;
+                targetX = Math.max(40, Math.min(CANVAS_W - 40, targetX));
+                this.x = targetX;
+                engine.spawnHitParticles(this.x, this.y - 40, this.charData.skillColor, 15);
+                engine.spawnHitParticles(this.x + this.facing * 100, GROUND_Y, this.charData.skillColor, 30);
+            }
+            this.meter = 0; this.flashTimer = 0.2; 
+        }
+        this.moveHit = false;
+    }
+    physics(dt) {
+        if (Math.abs(this.vx) > 5) {
+            this.x += this.vx * dt; this.vx *= Math.pow(0.01, dt);
+            if (this.x <= 40 || this.x >= CANVAS_W - 40) { if (Math.abs(this.vx) > 300) { this.hp -= 5; this.vx = -this.vx * 0.5; Engine.shake = 15; Engine.spawnHitParticles(this.x, this.y - 40, '#ff3b30', 15); } }
+        } else this.vx = 0;
+        if (!this.isGrounded) {
+            this.vy += GRAVITY * dt; this.y += this.vy * dt;
+            if (this.y >= GROUND_Y) { if (this.attackType === 'dive') { Engine.spawnHitParticles(this.x, GROUND_Y, '#fff', 20); this.attackType = null; this.attackTimer = 0; } this.y = GROUND_Y; this.vy = 0; this.isGrounded = true; }
+        }
+    }
+}
+
+class GameEngine {
+    constructor() {
+        this.canvas = document.getElementById('game-canvas'); this.ctx = this.canvas.getContext('2d');
+        this.running = false; this.lastTime = 0; this.timer = 60;
+        this.hitStop = 0; this.shake = 0; this.particles = []; this.floats = []; this.projectiles = [];
+        this.rain = []; this.isSlowMo = false; this.slowMoTimer = 0; this.cameraZoom = 1.0;
+        for(let i=0; i<40; i++) this.rain.push({x: Math.random()*CANVAS_W, y: Math.random()*CANVAS_H, s: Math.random()*10+10});
+    }
+    init() { requestAnimationFrame(this.loop.bind(this)); }
+    start(mode, c1, c2, stage) {
+        this.mode = mode; this.stage = stage; this.p1 = new Fighter(200, true, c1);
+        if(mode === 'arcade') { let enemyId = [1, 2, 3][stage]; this.p2 = new Fighter(600, false, enemyId, stage === 2); this.showMsg(stage === 2 ? 'BOSS FIGHT' : 'ROUND ' + (stage+1)); }
+        else if(mode === 'survival') { this.p2 = new Fighter(600, false, c2); this.showMsg('SURVIVAL ' + (stage+1)); this.p2.charData.speed += stage * 10; this.p2.charData.damage += stage * 0.1; this.p2.hp += stage * 50; this.p2.maxHp = this.p2.hp; }
+        else if (mode === 'train') { this.p2 = new Fighter(600, false, c2); this.p2.maxHp = 99999; this.p2.hp = 99999; this.p2.aiThink = 9999; this.showMsg('TRAINING'); }
+        else { this.p2 = new Fighter(600, false, c2); this.showMsg('ROUND 1'); }
+        this.timer = mode === 'train' ? 999 : 60;
+        this.running = true; this.lastTime = performance.now(); this.particles = []; this.floats = []; this.projectiles = []; this.isSlowMo = false; this.cameraZoom = 1.0;
+        document.getElementById('slowmo-overlay').classList.remove('active'); setTimeout(() => document.getElementById('center-msg').classList.remove('show'), 1500);
+    }
+    showMsg(text) { const el = document.getElementById('center-msg'); el.innerText = text; el.classList.add('show'); }
+    spawnHitParticles(x, y, color, count) { for(let i=0; i<count; i++) this.particles.push({ x:x, y:y, vx:(Math.random()-0.5)*800, vy:(Math.random()-0.5)*800, life:0.3+Math.random()*0.2, color:color }); }
+    addFloatingText(x, y, text, color) { this.floats.push({ x: x, y: y - 60, text: text, color: color, life: 0.8 }); }
+    loop(time) {
+        requestAnimationFrame(this.loop.bind(this));
+        if (!this.running || Game.isPaused) return;
+        let dt = (time - this.lastTime) / 1000; if (dt > 0.1) dt = 0.1; this.lastTime = time;
+        if (this.isSlowMo) { this.slowMoTimer -= dt; dt *= 0.2; if (this.slowMoTimer <= 0) { this.isSlowMo = false; document.getElementById('slowmo-overlay').classList.remove('active'); } }
+        this.update(dt); this.draw(); Input.clearPressed();
+    }
+    update(dt) {
+        if (this.hitStop > 0) { this.hitStop -= dt; this.shake *= 0.9; return; }
+        if(this.p1 && this.p2 && PlayerData.settings.cam) { const dist = Math.abs(this.p1.x - this.p2.x); let targetZoom = 1.0; if (dist < 150) targetZoom = 1.3; if (this.isSlowMo) targetZoom = 1.5; this.cameraZoom += (targetZoom - this.cameraZoom) * 5 * dt; } else if (this.cameraZoom !== 1) this.cameraZoom += (1 - this.cameraZoom) * 5 * dt;
+        if (!this.isSlowMo && this.mode !== 'train') { this.timer -= dt; if (this.timer <= 0) { this.timer = 0; this.endRound(); } document.getElementById('timer').innerText = Math.ceil(this.timer); }
+        this.p1.update(this.p2, this, dt); this.p2.update(this.p1, this, dt);
+        document.getElementById('danger-overlay').style.opacity = (this.p1.isLowHp || this.p2.isLowHp) ? 1 : 0;
+        
+        this.projectiles.forEach(p => p.update(dt, p.owner.isP1 ? this.p2 : this.p1)); this.projectiles = this.projectiles.filter(p => !p.dead);
+        if (this.p1.attackTimer > 0) this.checkHit(this.p1, this.p2); if (this.p2.attackTimer > 0) this.checkHit(this.p2, this.p1);
+        
+        for (let i = this.particles.length - 1; i >= 0; i--) { let p = this.particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 1000 * dt; p.life -= dt; if (p.life <= 0) this.particles.splice(i, 1); }
+        for (let i = this.floats.length - 1; i >= 0; i--) { let f = this.floats[i]; f.y -= 50 * dt; f.life -= dt; if (f.life <= 0) this.floats.splice(i, 1); }
+        this.rain.forEach(r => { r.y += r.s * 15 * dt; r.x -= r.s * 3 * dt; if (r.y > CANVAS_H) { r.y = -20; r.x = Math.random()*CANVAS_W + 100; } });
+        this.shake *= 0.85; 
+        document.getElementById('p1-hp').style.width = (Math.max(0, this.p1.hp) / this.p1.maxHp * 100) + '%';
+        document.getElementById('p2-hp').style.width = (Math.max(0, this.p2.hp) / this.p2.maxHp * 100) + '%';
+        this.updateMeter(this.p1, 'p1'); this.updateMeter(this.p2, 'p2'); this.updateCDUI(this.p1, 'p1'); this.updateCDUI(this.p2, 'p2');
+    }
+    updateMeter(fighter, prefix) { const fill = document.getElementById(`${prefix}-meter`); const wrap = document.getElementById(`${prefix}-meter-wrap`); fill.style.width = fighter.meter + '%'; wrap.classList.toggle('full', fighter.meter >= 100); }
+    updateCDUI(fighter, prefix) {
+        const fill = document.getElementById(`${prefix}-cd-fill`); const text = document.getElementById(`${prefix}-cd-text`); const mask = document.getElementById('p1-btn-mask'); 
+        let cdPercent = fighter.skillCooldown / SKILL_CD; if (cdPercent < 0) cdPercent = 0; fill.style.width = (100 - cdPercent * 100) + '%';
+        if (fighter.skillCooldown > 0) { text.innerText = fighter.skillCooldown.toFixed(1) + 's'; text.style.color = '#ef4444'; if (prefix === 'p1' && mask) mask.style.transform = `scaleY(${cdPercent})`; } 
+        else { text.innerText = '就绪'; text.style.color = '#4ade80'; if (prefix === 'p1' && mask) mask.style.transform = 'scaleY(0)'; }
+    }
+    checkHit(att, def) {
+        if (att.moveHit) return;
+        let range = 85; let isSkill = att.attackType === 'skill'; if (isSkill) range = 120; if (att.attackType === 'combo3') range = 100; if (att.attackType === 'dive') range = 90;
+        const dist = Math.abs(att.x - def.x); const yDist = Math.abs(att.y - def.y); if (yDist > 100) return; 
+        if (dist < range && (def.x - att.x) * att.facing >= 0) {
+            att.moveHit = true;
+            if (def.blocking) {
+                if (def.blockTimer <= 0.2) { AudioSys.play('block'); def.meter = 100; att.state = 'hurt'; att.hitstun = 1.0; att.stunStars = 1.5; att.flashTimer = 0.2; def.flashTimer = 0.2; this.hitStop = 0.15; this.shake = 25; document.getElementById('slowmo-overlay').classList.add('active'); setTimeout(() => document.getElementById('slowmo-overlay').classList.remove('active'), 150); this.addFloatingText(def.x, def.y - 60, '完美格挡!', '#4fc3ff'); if (navigator.vibrate) navigator.vibrate([50, 50, 50]); Game.updateTaskProgress('block', 1); return; } 
+                else { AudioSys.play('block'); def.hp -= 2; def.vx = att.facing * 150; this.spawnHitParticles(def.x, def.y - 40, '#4ade80', 10); this.addFloatingText(def.x, def.y - 40, '格挡', '#4ade80'); return; }
+            }
+            let isBackstab = (att.facing > 0 && def.facing > 0) || (att.facing < 0 && def.facing < 0); if(isBackstab) this.addFloatingText(def.x, def.y - 80, '背刺!', '#ff3b30');
+            AudioSys.play('hit'); let dmg = 10; let color = '#fff'; let knockPower = 300;
+            if (att.attackType === 'combo1') { dmg = 8; knockPower = 200; } if (att.attackType === 'combo2') { dmg = 10; knockPower = 250; }
+            if (att.attackType === 'combo3') { dmg = 15; knockPower = 600; color = '#ff3b30'; def.vy = -600; def.isGrounded = false; def.stunStars = 1.0; }
+            if (att.attackType === 'dive') { dmg = 20; knockPower = 800; color = '#ffcc00'; def.vy = 300; }
+            if (isSkill) { dmg = att.meter >= 100 ? 35 : 15; knockPower = att.meter >= 100 ? 1000 : 500; color = '#ffcc00'; if (att.charData.id === 1) def.burnTime = 3.0; }
+            if (isBackstab) dmg *= 2; if (att.isRaging) dmg *= 1.5; if (att.isLowHp) dmg *= 1.3;
+            
+            if (att.isP1) dmg *= (1 + PlayerData.upgrades.atk * 0.05);
+
+            def.hp -= (dmg * att.charData.damage); this.addFloatingText(def.x, def.y - 40, '-' + Math.round(dmg), color);
+            att.meter = Math.min(100, att.meter + dmg * 2); def.meter = Math.min(100, def.meter + dmg);
+            def.state = 'hurt'; def.hitstun = att.attackType === 'combo3' ? 0.6 : 0.3; def.flashTimer = 0.1; def.vx = att.facing * knockPower;
+            
+            this.hitStop = isSkill ? 0.12 : (att.attackType === 'combo3' ? 0.08 : 0.04); 
+            this.shake = isSkill ? 25 : 8; this.spawnHitParticles(def.x, def.y - 40, color, 15);
+            if (navigator.vibrate) navigator.vibrate(isSkill ? [40] : [15]);
+            
+            if (isSkill) att.comboHits = 0; 
+            else {
+                att.comboHits++;
+                if(att.comboHits >= 2) {
+                    const cText = document.getElementById('combo-text-ui'); cText.innerText = att.comboHits + ' HITS!'; cText.style.opacity = 1; cText.style.transform = 'scale(1.2)'; setTimeout(() => { cText.style.transform = 'scale(1)'; }, 100);
+                    clearTimeout(this.comboTimer); this.comboTimer = setTimeout(() => { cText.style.opacity = 0; }, 1000);
+                    Game.updateTaskProgress('combo', att.comboHits);
+                    if(att.comboHits > PlayerData.stats.maxCombo) { PlayerData.stats.maxCombo = att.comboHits; Game.saveData(); }
+                }
+            }
+            if (def.hp <= 0 && this.mode !== 'train') this.triggerKO();
+        }
+    }
+    triggerKO() { if (this.isSlowMo) return; this.isSlowMo = true; this.slowMoTimer = 1.5; document.getElementById('slowmo-overlay').classList.add('active'); this.showMsg('K.O.'); setTimeout(() => this.endRound(), 1500); }
+    endRound() {
+        if (!this.running) return; this.running = false; this.showMsg(this.p1.hp > this.p2.hp ? 'P1 WIN' : 'P2 WIN');
+        
+        // Poki 结束回合
+        if(window.PokiSDK) PokiSDK.gameplayStop();
+        
+        let reward = 0; if (this.p1.hp > this.p2.hp) { reward = 100; Game.updateTaskProgress('win', 1); } else reward = 30; if(this.mode === 'arcade') reward += 50 * this.stage; 
+        PlayerData.coins += reward; Game.saveData(); Game.updateCoinUI();
+        setTimeout(() => {
+            document.getElementById('center-msg').classList.remove('show');
+            if (this.mode === 'arcade') { if (this.p1.hp > 0) { this.stage++; if (this.stage > 2) { alert('恭喜通关街机模式！'); PlayerData.stats.arcadeClears++; Game.saveData(); Game.showScreen('menu'); } else { Game.startBattle(); } } else { Game.showScreen('menu'); } } 
+            else if (this.mode === 'survival') { if (this.p1.hp > 0) { this.stage++; if(this.stage > PlayerData.stats.maxStreak) { PlayerData.stats.maxStreak = this.stage; Game.saveData(); } this.p1.hp += 100; if(this.p1.hp > this.p1.maxHp) this.p1.hp = this.p1.maxHp; Game.startBattle(); } else { alert('生存结束！连胜 ' + this.stage + ' 场'); Game.showScreen('menu'); } } 
+            else { Game.showScreen('menu'); }
+        }, 2000);
+    }
+    draw() {
+        const ctx = this.ctx; ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        ctx.save(); ctx.translate(CANVAS_W/2, CANVAS_H/2); ctx.scale(this.cameraZoom, this.cameraZoom); ctx.translate(-CANVAS_W/2, -CANVAS_H/2);
+        if (this.shake > 1) ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
+        ctx.fillStyle = '#2c3e50'; ctx.fillRect(-200, -200, CANVAS_W+400, GROUND_Y+200); ctx.fillStyle = '#16a085'; ctx.fillRect(-200, GROUND_Y, CANVAS_W+400, CANVAS_H - GROUND_Y+200);
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1; this.rain.forEach(r => { ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - 3, r.y + 10); ctx.stroke(); });
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-200, GROUND_Y); ctx.lineTo(CANVAS_W+200, GROUND_Y); ctx.stroke();
+        this.projectiles.forEach(p => p.draw(ctx));
+        this.particles.forEach(p => { ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, p.life * 3); ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI*2); ctx.fill(); }); ctx.globalAlpha = 1;
+        
+        if(this.p1) this.p1.ghosts.forEach(g => { ctx.globalAlpha = g.life*5; this.drawFighterShape(ctx, g.x, g.y, g.facing, g.c, g.l, 'idle', 0, null, 0); ctx.globalAlpha = 1; });
+        if(this.p2) this.p2.ghosts.forEach(g => { ctx.globalAlpha = g.life*5; this.drawFighterShape(ctx, g.x, g.y, g.facing, g.c, g.l, 'idle', 0, null, 0); ctx.globalAlpha = 1; });
+
+        if (this.p1) this.drawFighter(ctx, this.p1); if (this.p2) this.drawFighter(ctx, this.p2);
+        this.floats.forEach(f => { ctx.fillStyle = f.color; ctx.font = 'bold 20px sans-serif'; ctx.globalAlpha = f.life; ctx.fillText(f.text, f.x - 10, f.y); }); ctx.globalAlpha = 1;
+        ctx.restore();
+    }
+    drawFighter(ctx, f) {
+        this.drawFighterShape(ctx, f.x, f.y, f.facing, f.charData.color, f.charData.limbColor, f.state, f.tilt, f, f.attackTimer);
+    }
+    drawFighterShape(ctx, fX, fY, facing, cColor, lColor, state, tilt, f, attackTimer) {
+        const bodyLen = 30, headR = 14, uArm = 15, lArm = 14, uLeg = 18, lLeg = 18;
+        ctx.save(); ctx.translate(fX, fY - (uLeg + lLeg) / 2); ctx.rotate(tilt * facing * -1); ctx.translate(-fX, -(fY - (uLeg + lLeg) / 2));
+        const hipY = fY - (uLeg + lLeg) + 2, hipX = fX; const shY = hipY - bodyLen, shX = hipX; const headY = shY - headR - 2, headX = shX;
+        if(f) { ctx.beginPath(); ctx.ellipse(fX, GROUND_Y + 5, 25, 6, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fill(); }
+        
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        const limb = (x1, y1, x2, y2, x3, y3, color, w) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.stroke(); };
+        let swing = state === 'walk' ? Math.sin(Date.now()/100) * 15 : 0;
+        limb(hipX, hipY, hipX - swing, hipY + uLeg, hipX - swing * 0.5, fY, lColor, 6); limb(hipX, hipY, hipX + swing, hipY + uLeg, hipX + swing * 0.5, fY, lColor, 6);
+        ctx.strokeStyle = cColor; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(shX, shY); ctx.stroke();
+        ctx.beginPath(); ctx.arc(headX, headY, headR, 0, Math.PI * 2); ctx.strokeStyle = cColor; ctx.lineWidth = 4; ctx.stroke();
+        
+        if (state === 'attack' && attackTimer > 0) {
+            let isSkill = f.attackType === 'skill'; let skillColor = f.charData.skillColor;
+            if (!isSkill) {
+                if (f.attackType === 'combo3') { ctx.strokeStyle = lColor; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(hipX + facing * 40, hipY - 60); ctx.stroke(); } 
+                else if (f.attackType === 'dive') { ctx.strokeStyle = lColor; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(hipX + facing * 30, hipY + 60); ctx.stroke(); } 
+                else { ctx.strokeStyle = lColor; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(shX + facing * 65, shY); ctx.stroke(); }
+            } else {
+                ctx.strokeStyle = skillColor; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(shX + facing * 120, shY); ctx.stroke(); 
+            }
+        } else { limb(shX, shY, shX - swing * 1.5, shY + uArm, shX - swing, shY + uArm + lArm, lColor, 5); limb(shX, shY, shX + swing * 1.5, shY + uArm, shX + swing, shY + uArm + lArm, lColor, 5); }
+        ctx.restore(); 
+    }
+}
+
+window.onload = () => Game.init();
+</script>
+</body>
+</html>
