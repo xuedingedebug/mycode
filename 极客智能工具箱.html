@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NovaWorkspace - 智能工作台</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  :root {
+    --primary: #1677ff;
+    --primary-hover: #0958d9;
+    --text-1: #1f2937;
+    --text-2: #6b7280;
+    --card-bg: #ffffff;
+    --border: #e5e7eb;
+    --success: #22c55e;
+    --warning: #f97316;
+    --error: #ef4444;
+    --bg: #f9fafb;
+    --input-bg: #ffffff;
+    --hover-bg: #f3f4f6;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --shadow-hover: 0 4px 12px rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.04);
+  }
+  [data-theme="dark"] {
+    --primary: #4096ff;
+    --primary-hover: #1677ff;
+    --text-1: #f3f4f6;
+    --text-2: #9ca3af;
+    --card-bg: #1f2937;
+    --border: #374151;
+    --bg: #111827;
+    --input-bg: #1f2937;
+    --hover-bg: #374151;
+    --shadow: 0 1px 3px rgba(0,0,0,.3);
+    --shadow-hover: 0 4px 12px rgba(0,0,0,.4);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--text-1); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; transition: background .2s, color .2s; }
+  .page { display: none; height: 100%; width: 100%; flex-direction: column; position: relative; }
+  .active-block { display: block; }
+  .active-flex { display: flex; }
+
+  .top-nav { position: sticky; top: 0; z-index: 50; background: var(--card-bg); border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .top-nav .logo { font-weight: 800; font-size: 16px; letter-spacing: -.3px; white-space: nowrap; }
+  .top-nav .logo span { color: var(--primary); }
+  .top-nav .search-wrap { flex: 1; position: relative; max-width: 480px; }
+  .top-nav .search-wrap input { width: 100%; padding: 8px 12px 8px 32px; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg); color: var(--text-1); font-size: 13px; outline: none; transition: border .2s, box-shadow .2s; }
+  .top-nav .search-wrap input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(22,119,255,.15); }
+  .top-nav .search-wrap .icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-2); font-size: 14px; pointer-events: none; display: flex; }
+  .theme-toggle { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text-1); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .2s; flex-shrink: 0; }
+  .theme-toggle:hover { border-color: var(--primary); color: var(--primary); }
+
+  .cat-bar { display: flex; gap: 6px; padding: 10px 16px; overflow-x: auto; border-bottom: 1px solid var(--border); background: var(--card-bg); flex-shrink: 0; scrollbar-width: none; }
+  .cat-bar::-webkit-scrollbar { display: none; }
+  .cat-tag { font-size: 11px; padding: 5px 12px; border-radius: 12px; background: var(--hover-bg); color: var(--text-2); cursor: pointer; white-space: nowrap; transition: all .2s; border: 1px solid transparent; font-weight: 600; }
+  .cat-tag:hover { color: var(--primary); border-color: var(--primary); }
+  .cat-tag.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  .dash-scroll { flex: 1; overflow-y: auto; padding: 16px; }
+  .dash-inner { max-width: 1100px; margin: 0 auto; }
+  .section-title { font-size: 12px; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: .5px; margin: 4px 0 12px; }
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .tool-card { background: var(--card-bg); border: 0.5px solid var(--border); border-radius: 18px; padding: 20px; display: flex; gap: 16px; align-items: flex-start; cursor: pointer; transition: transform .2s, box-shadow .2s, border-color .2s; box-shadow: var(--shadow); }
+  .tool-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); border-color: var(--primary); }
+  .tool-card:active { transform: scale(.98); }
+  .tool-card .icon { width: 44px; height: 44px; border-radius: 12px; background: rgba(22,119,255,.1); color: var(--primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .tool-card .icon svg { width: 24px; height: 24px; }
+  .tool-card .info { flex: 1; min-width: 0; }
+  .tool-card .info h4 { font-size: 16px; font-weight: 700; margin: 0 0 6px; color: var(--text-1); }
+  .tool-card .info p { font-size: 13px; color: var(--text-2); margin: 0; line-height: 1.5; }
+  .empty-tip { text-align: center; color: var(--text-2); font-size: 13px; padding: 40px 0; }
+  .recent-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+  .recent-item { font-size: 11px; padding: 4px 10px; border-radius: 10px; background: var(--hover-bg); color: var(--text-2); cursor: pointer; border: 1px solid var(--border); transition: all .2s; }
+  .recent-item:hover { color: var(--primary); border-color: var(--primary); }
+
+  .tool-header { background: var(--card-bg); border-bottom: 1px solid var(--border); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; position: sticky; top: 0; z-index: 40; }
+  .tool-header .title { font-weight: 700; font-size: 15px; color: var(--text-1); }
+  .tool-header .back { color: var(--primary); font-weight: 700; font-size: 13px; cursor: pointer; background: none; border: none; padding: 4px 8px; }
+  .tool-body { padding: 14px; max-width: 900px; margin: 0 auto; width: 100%; }
+  .tool-panel { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+  .tool-toolbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-bottom: 1px solid var(--border); background: var(--hover-bg); align-items: center; }
+  .tool-btn { font-size: 12px; padding: 5px 10px; border: 1px solid var(--border); background: var(--card-bg); border-radius: 6px; cursor: pointer; color: var(--text-1); transition: all .2s; font-weight: 500; }
+  .tool-btn:hover { background: var(--hover-bg); border-color: var(--primary); color: var(--primary); }
+  .tool-btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .tool-btn.primary:hover { background: var(--primary-hover); }
+  .tool-btn.danger { color: var(--error); border-color: var(--error); }
+  .tool-btn.danger:hover { background: rgba(239,68,68,.1); }
+  .tool-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .tool-input, .tool-textarea, .tool-select { width: 100%; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; outline: none; background: var(--input-bg); color: var(--text-1); transition: border .2s, box-shadow .2s; }
+  .tool-input:focus, .tool-textarea:focus, .tool-select:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(22,119,255,.15); }
+  .tool-textarea { resize: vertical; min-height: 80px; }
+  .tool-meta { font-size: 11px; color: var(--text-2); padding: 6px 10px; border-top: 1px solid var(--border); background: var(--hover-bg); display: flex; justify-content: space-between; }
+  .tool-output { background: var(--hover-bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; white-space: pre-wrap; word-break: break-all; min-height: 60px; color: var(--text-1); }
+  .tool-status { font-size: 12px; padding: 6px 0; }
+  .tool-status.ok { color: var(--success); }
+  .tool-status.err { color: var(--error); }
+  .tool-status.warn { color: var(--warning); }
+  .tool-label { font-size: 11px; color: var(--text-2); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 4px; display: block; }
+  .tool-grid { display: grid; gap: 10px; }
+  .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 640px) { .split-2 { grid-template-columns: 1fr; } .tool-body { padding: 10px; } .cards-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; } .tool-card { padding: 14px; gap: 12px; } .tool-card .icon { width: 36px; height: 36px; } .tool-card .info h4 { font-size: 14px; } .top-nav .logo { font-size: 14px; } }
+
+  .editor-wrap { display: flex; background: #282c34; border: 1px solid #1f232a; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.6; tab-size: 4; -moz-tab-size: 4; height: 100%; min-height: 0; border-radius: 6px; overflow: hidden; }
+  .editor-gutter { padding: 10px 8px; text-align: right; color: #5c6370; user-select: none; background: #21252b; min-width: 48px; overflow: hidden; font: inherit; line-height: inherit; }
+  .editor-gutter div { height: 1.6em; }
+  .editor-area { flex: 1; position: relative; min-width: 0; }
+  .editor-area textarea, .editor-area pre { position: absolute; inset: 0; margin: 0; padding: 10px; font: inherit; line-height: inherit; tab-size: inherit; letter-spacing: 0; word-spacing: 0; box-sizing: border-box; white-space: pre; overflow: auto; overflow-wrap: normal; border: 0; }
+  .editor-area textarea { background: transparent; color: transparent; caret-color: #fff; resize: none; outline: 0; z-index: 2; }
+  .editor-area pre { pointer-events: none; z-index: 1; }
+  .editor-area code { font: inherit; background: transparent !important; padding: 0 !important; }
+  .match-highlight { background: #fbbf24; color: #111; border-radius: 2px; }
+
+  .img-drop { border: 2px dashed var(--border); border-radius: 8px; padding: 24px; text-align: center; color: var(--text-2); cursor: pointer; transition: all .2s; background: var(--hover-bg); }
+  .img-drop:hover { border-color: var(--primary); color: var(--primary); }
+  .img-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-top: 12px; }
+  .img-item { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--card-bg); position: relative; }
+  .img-item img { width: 100%; height: 90px; object-fit: cover; display: block; }
+  .img-item .meta { font-size: 10px; padding: 4px 6px; color: var(--text-2); }
+  .img-item .del { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,.6); color: #fff; border: 0; width: 20px; height: 20px; border-radius: 50%; cursor: pointer; font-size: 12px; line-height: 1; }
+  .longimg-preview { background: var(--hover-bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px; text-align: center; overflow: auto; max-height: 400px; }
+  .longimg-preview img { max-width: 100%; display: block; margin: 0 auto; }
+
+  .md-preview { padding: 12px; font-size: 14px; line-height: 1.7; color: var(--text-1); min-height: 200px; }
+  .md-preview h1 { font-size: 24px; margin: 16px 0 8px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+  .md-preview h2 { font-size: 20px; margin: 14px 0 6px; }
+  .md-preview h3 { font-size: 16px; margin: 12px 0 6px; }
+  .md-preview p { margin: 8px 0; }
+  .md-preview code { background: var(--hover-bg); padding: 2px 5px; border-radius: 4px; font-family: monospace; font-size: 13px; }
+  .md-preview pre { background: #282c34; color: #abb2bf; padding: 10px; border-radius: 6px; overflow: auto; }
+  .md-preview pre code { background: transparent; padding: 0; color: inherit; }
+  .md-preview blockquote { border-left: 3px solid var(--primary); padding-left: 10px; color: var(--text-2); margin: 8px 0; }
+  .md-preview ul, .md-preview ol { padding-left: 20px; margin: 8px 0; }
+  .md-preview a { color: var(--primary); }
+  .md-preview table { border-collapse: collapse; margin: 8px 0; }
+  .md-preview th, .md-preview td { border: 1px solid var(--border); padding: 4px 8px; }
+  .md-preview img { max-width: 100%; }
+
+  .hidden { display: none !important; }
+  .flex-gap { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .mini-tag { font-size: 10px; padding: 2px 6px; border-radius: 6px; background: rgba(22,119,255,.1); color: var(--primary); font-weight: 600; }
+
+  .chat-box { flex: 1; overflow-y: auto; padding: 16px; max-width: 720px; margin: 0 auto; width: 100%; }
+  .chat-msg { display: flex; margin-bottom: 12px; }
+  .chat-msg.user { justify-content: flex-end; }
+  .chat-msg.assistant { justify-content: flex-start; }
+  .chat-bubble { max-width: 82%; padding: 10px 14px; border-radius: 16px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  .chat-msg.user .chat-bubble { background: var(--primary); color: #fff; }
+  .chat-msg.assistant .chat-bubble { background: var(--card-bg); border: 1px solid var(--border); color: var(--text-1); }
+  .chat-input-bar { padding: 12px; background: var(--card-bg); border-top: 1px solid var(--border); flex-shrink: 0; }
+  .chat-input-inner { max-width: 720px; margin: 0 auto; display: flex; gap: 8px; }
+  .typing { text-align: center; font-size: 11px; color: var(--text-2); margin-bottom: 8px; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:1} }
+
+  .art-serif {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: normal;
+    letter-spacing: -0.5px;
+  }
+
+  .feedback-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 100; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .feedback-overlay.active { display: flex; }
+  .feedback-panel { background: var(--card-bg); border-radius: 16px; width: 100%; max-width: 440px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,.2); position: relative; }
+  .feedback-title { font-size: 18px; font-weight: 800; margin: 0 0 16px; color: var(--text-1); }
+  .feedback-close { position: absolute; top: 12px; right: 12px; background: none; border: 0; font-size: 22px; cursor: pointer; color: var(--text-2); line-height: 1; }
+  .feedback-list { max-height: 200px; overflow-y: auto; margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+  .feedback-item { padding: 10px; background: var(--hover-bg); border-radius: 8px; margin-bottom: 8px; font-size: 12px; color: var(--text-2); }
+  .feedback-item .time { font-size: 10px; color: var(--text-2); opacity: .6; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<!-- ==================== 首页 ==================== -->
+<div id="page-landing" class="page active-flex relative" style="padding:0 16px">
+  <div style="position:absolute;inset:0;background-size:40px 40px;background-image:linear-gradient(to right,rgba(0,0,0,.03) 1px,transparent 1px),linear-gradient(to bottom,rgba(0,0,0,.03) 1px,transparent 1px);pointer-events:none"></div>
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;z-index:10;width:100%;max-width:560px;margin:0 auto;text-align:center">
+    <h1 style="font-size:32px;font-weight:900;line-height:1.2;color:var(--text-1);margin:0 0 16px">
+      为极客与设计师 打造的<br>
+      <span class="art-serif" style="font-size:44px;background:linear-gradient(90deg,#2563eb,#9333ea);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block;padding-bottom:6px">
+        超级智能工作站
+      </span>
+    </h1>
+    <p style="font-size:15px;color:var(--text-2);font-weight:500;margin:0 0 20px">AI 对话与真实工具矩阵，拒绝占位水货。</p>
+    <div style="width:60px;height:2px;background:linear-gradient(90deg,transparent,#2563eb,transparent);margin:0 auto 32px"></div>
+    <button onclick="goTo('intro')" style="padding:12px 32px;background:var(--text-1);color:var(--bg);border:0;border-radius:12px;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.12)">开始工作</button>
+  </div>
+  <div style="position:relative;z-index:10;width:100%;text-align:center;font-size:10px;color:var(--text-2);padding-bottom:28px;line-height:1.8;letter-spacing:.3px">
+    © 2026 NovaWorkspace · 独立作品<br>
+    未经授权，请勿商用或二次分发
+  </div>
+</div>
+
+<!-- ==================== 介绍页 ==================== -->
+<div id="page-intro" class="page active-block" style="overflow-y:auto;padding:32px 16px">
+  <div style="max-width:560px;margin:0 auto;background:var(--card-bg);border:1px solid var(--border);border-radius:24px;padding:28px;box-shadow:var(--shadow-hover)">
+    <div style="text-align:center;margin-bottom:32px">
+      <h1 style="font-size:28px;font-weight:900;margin:0 0 10px;color:var(--text-1);letter-spacing:-.5px">一个工作台，两种能力</h1>
+      <p style="font-size:13px;color:var(--text-2);margin:0;line-height:1.6">对话负责想清楚，工具负责做出来。</p>
+    </div>
+    <div style="font-size:13px;line-height:1.8;color:var(--text-2);margin-bottom:32px">
+      <div style="margin-bottom:24px">
+        <strong style="display:block;margin-bottom:8px;border-left:3px solid #3b82f6;padding-left:12px">
+          <span style="font-size:16px;font-weight:900;color:var(--text-1)">01 · 对话与工具同屏</span>
+        </strong>
+        上面聊思路，下面动手做。每个工具独立页面、真实逻辑，点开即用。
+      </div>
+      <div style="margin-bottom:24px">
+        <strong style="display:block;margin-bottom:8px;border-left:3px solid #6366f1;padding-left:12px">
+          <span style="font-size:16px;font-weight:900;color:var(--text-1)">02 · 开发套件本地跑</span>
+        </strong>
+        JSON、Base64、MD5、正则、代码高亮，全部浏览器内完成，不绕路。
+      </div>
+      <div style="margin-bottom:24px">
+        <strong style="display:block;margin-bottom:8px;border-left:3px solid #ec4899;padding-left:12px">
+          <span style="font-size:16px;font-weight:900;color:var(--text-1)">03 · 设计工具可调可导出</span>
+        </strong>
+        配色、渐变、圆角实时预览，调完直接复制 CSS 或下载文件。
+      </div>
+      <div>
+        <strong style="display:block;margin-bottom:8px;border-left:3px solid #10b981;padding-left:12px">
+          <span style="font-size:16px;font-weight:900;color:var(--text-1)">04 · 数据不出浏览器</span>
+        </strong>
+        不联网也能用，不上传、不记录、不追踪。
+      </div>
+    </div>
+    <button onclick="enterWorkspace()" style="width:100%;padding:14px;background:var(--text-1);color:var(--bg);border:0;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer">同意并进入</button>
+  </div>
+</div>
+
+<!-- ==================== 登录页 ==================== -->
+<div id="page-login" class="page active-flex">
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:24px">
+    <div style="width:100%;max-width:380px">
+      <div style="text-align:center;margin-bottom:40px">
+        <div style="width:48px;height:48px;margin:0 auto 20px;border-radius:14px;background:linear-gradient(135deg,#1677ff,#6366f1);display:flex;align-items:center;justify-content:center">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+        </div>
+        <div style="font-size:24px;font-weight:900;letter-spacing:-.5px;color:var(--text-1);font-family:Georgia,serif">Nova<span style="color:var(--primary)">Workspace</span></div>
+        <p style="font-size:13px;color:var(--text-2);margin:10px 0 0" id="login-subtitle">登录以继续</p>
+      </div>
+      <div style="display:grid;gap:20px">
+        <div>
+          <label style="font-size:11px;color:var(--text-2);font-weight:600;letter-spacing:.5px;text-transform:uppercase">用户名</label>
+          <input id="login-user" class="tool-input" style="border:0;border-bottom:1px solid var(--border);border-radius:0;padding:10px 0;background:transparent;font-size:15px" placeholder="输入用户名" autocomplete="username">
+        </div>
+        <div>
+          <label style="font-size:11px;color:var(--text-2);font-weight:600;letter-spacing:.5px;text-transform:uppercase">密码</label>
+          <input id="login-pass" type="password" class="tool-input" style="border:0;border-bottom:1px solid var(--border);border-radius:0;padding:10px 0;background:transparent;font-size:15px" placeholder="输入密码" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+        </div>
+        <div id="login-pass2-wrap" class="hidden">
+          <label style="font-size:11px;color:var(--text-2);font-weight:600;letter-spacing:.5px;text-transform:uppercase">确认密码</label>
+          <input id="login-pass2" type="password" class="tool-input" style="border:0;border-bottom:1px solid var(--border);border-radius:0;padding:10px 0;background:transparent;font-size:15px" placeholder="再次输入密码" onkeydown="if(event.key==='Enter')doRegister()">
+        </div>
+        <p id="login-msg" style="font-size:12px;min-height:16px;margin:0"></p>
+        <button id="login-btn" onclick="doLogin()" style="padding:14px;background:var(--text-1);color:var(--bg);border:0;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;transition:opacity .2s">登录</button>
+        <button id="register-btn" onclick="toggleAuthMode()" style="padding:10px;background:transparent;border:0;color:var(--text-2);font-size:13px;cursor:pointer">没有账号？注册</button>
+      </div>
+      <div style="margin-top:32px;padding-top:20px;border-top:1px solid var(--border);text-align:center">
+        <button onclick="doGuest()" style="background:transparent;border:0;color:var(--text-2);font-size:12px;cursor:pointer">游客试用 · 每天 30 条 AI 对话</button>
+        <div style="margin-top:12px">
+          <button onclick="goTo('intro')" style="background:transparent;border:0;color:var(--text-2);font-size:12px;cursor:pointer">← 返回介绍页</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== AI 工作台首页 ==================== -->
+<div id="page-home" class="page active-flex">
+  <div class="top-nav">
+    <div class="logo" style="font-family:Georgia,serif;letter-spacing:-.5px">Nova<span>Workspace</span></div>
+    <div class="search-wrap" style="visibility:hidden"></div>
+    <div style="display:flex;align-items:center;gap:10px;margin-left:auto">
+      <span style="font-size:12px;color:var(--text-2);display:flex;align-items:center;gap:4px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span id="current-user">-</span><span id="guest-tip" style="font-size:11px;color:var(--warning)"></span>
+      </span>
+      <button class="tool-btn" onclick="openFeedback()" style="font-size:11px">反馈</button>
+      <button class="tool-btn" onclick="logout()" style="font-size:11px">退出</button>
+      <button class="theme-toggle" onclick="toggleTheme()" title="切换主题">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="dash-scroll">
+    <div class="dash-inner" style="max-width:640px">
+      <div class="section-title">AI 工作台</div>
+      <div style="display:grid;gap:12px">
+        <div onclick="goTo('mode-select')" class="tool-card" style="align-items:center">
+          <div class="icon" style="background:rgba(22,119,255,.1)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div class="info"><h4>全能 AI 助手 <span class="mini-tag">FREE</span></h4><p>对话 · 闲聊 · 创作 · 代码 · 设计</p></div>
+        </div>
+        <div onclick="openChat('代码助手','你是一个资深全栈工程师，请给出专业的代码解答。')" class="tool-card" style="align-items:center;border-color:rgba(99,102,241,.3)">
+          <div class="icon" style="background:rgba(99,102,241,.1);color:#6366f1">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </div>
+          <div class="info"><h4>代码编程专项 <span class="mini-tag">PRO</span></h4><p>AI 工程师对话 · 写代码 · 查 Bug</p></div>
+        </div>
+        <div onclick="openChat('设计助手','你是一个资深 UI 设计师，请给出专业的配色、排版和设计建议。')" class="tool-card" style="align-items:center;border-color:rgba(236,72,153,.3)">
+          <div class="icon" style="background:rgba(236,72,153,.1);color:#ec4899">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          </div>
+          <div class="info"><h4>设计专项矩阵 <span class="mini-tag">PRO</span></h4><p>AI 设计顾问 · 配色 · 排版建议</p></div>
+        </div>
+        <div onclick="goTo('dashboard')" class="tool-card" style="align-items:center;border-color:rgba(34,197,94,.3)">
+          <div class="icon" style="background:rgba(34,197,94,.1);color:#22c55e">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </div>
+          <div class="info"><h4>开发者 & 设计工具箱 <span class="mini-tag">20 个</span></h4><p>图片 · 文本 · 开发 · 设计 · 安全</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 模式选择 ==================== -->
+<div id="page-mode-select" class="page active-block" style="overflow-y:auto">
+  <div class="tool-header">
+    <button class="back" onclick="goTo('home')">← 返回</button>
+    <span class="title">选择对话模式</span>
+    <div style="width:60px"></div>
+  </div>
+  <div class="tool-body" style="max-width:640px;display:grid;gap:12px">
+    <div onclick="openChat('日常闲聊','你是一个高情商的日常闲聊助手。')" class="tool-card">
+      <div class="info"><h4>对话模式</h4><p>日常闲聊、心理陪伴</p></div>
+    </div>
+    <div onclick="openChat('全能专家','你是一个全能专家，精通代码、设计和写作。')" class="tool-card">
+      <div class="info"><h4>专家模式</h4><p>解答复杂专业问题</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== AI 聊天页 ==================== -->
+<div id="page-chat" class="page active-flex">
+  <div class="tool-header">
+    <button class="back" id="chat-back-btn" onclick="goTo('home')">← 返回工作台</button>
+    <span class="title" id="chat-title">AI 对话</span>
+    <div style="width:60px"></div>
+  </div>
+  <div id="chat-box" class="chat-box"></div>
+  <div class="chat-input-bar">
+    <div class="chat-input-inner">
+      <input id="chat-input" type="text" onkeydown="if(event.key==='Enter')sendMsg()" class="tool-input" style="flex:1" placeholder="说点什么...">
+      <button onclick="sendMsg()" class="tool-btn primary" style="padding:8px 18px">发送</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 工具箱 ==================== -->
+<div id="page-dashboard" class="page active-flex">
+  <div class="top-nav">
+    <button class="tool-btn" onclick="goTo('home')" style="flex-shrink:0">← AI 工作台</button>
+    <div class="logo" style="font-family:Georgia,serif;letter-spacing:-.5px">工具<span>箱</span></div>
+    <div class="search-wrap">
+      <span class="icon">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      </span>
+      <input id="global-search" oninput="filterTools()" placeholder="搜一下，比如 JSON、压缩、对比...">
+    </div>
+    <button class="theme-toggle" onclick="toggleTheme()" title="切换主题">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+    </button>
+  </div>
+  <div class="cat-bar" id="cat-bar"></div>
+  <div class="dash-scroll">
+    <div class="dash-inner">
+      <div id="recent-wrap" class="hidden">
+        <div class="section-title">最近用过</div>
+        <div id="recent-list" class="recent-list"></div>
+      </div>
+      <div id="cards-wrap">
+        <div class="section-title" id="section-title">全部工具</div>
+        <div id="cards-grid" class="cards-grid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 工具页面容器 ==================== -->
+<div id="page-tool" class="page active-block">
+  <div class="tool-header">
+    <button class="back" id="tool-back-btn" onclick="goTo('dashboard')">← 返回工具箱</button>
+    <span class="title" id="tool-title">工具</span>
+    <div style="width:60px"></div>
+  </div>
+  <div class="dash-scroll">
+    <div class="tool-body" id="tool-body"></div>
+  </div>
+</div>
+
+<!-- ==================== 反馈面板 ==================== -->
+<div id="feedback-overlay" class="feedback-overlay" onclick="if(event.target===this)closeFeedback()">
+  <div class="feedback-panel">
+    <button class="feedback-close" onclick="closeFeedback()">×</button>
+    <h3 class="feedback-title">说点什么</h3>
+    <div style="font-size:12px;color:var(--text-2);margin-bottom:12px">遇到问题或者有想法，都可以写在这儿。</div>
+    <select id="fb-type" class="tool-select" style="margin-bottom:10px">
+      <option value="建议">功能建议</option>
+      <option value="问题">Bug 反馈</option>
+      <option value="体验">体验问题</option>
+      <option value="其他">其他</option>
+    </select>
+    <textarea id="fb-content" class="tool-textarea" style="height:100px;margin-bottom:10px" placeholder="随便写..."></textarea>
+    <button onclick="submitFeedback()" class="tool-btn primary" style="width:100%;padding:10px">提交</button>
+    <p id="fb-msg" style="font-size:12px;margin-top:8px;text-align:center"></p>
+    <div id="fb-history-wrap" style="display:none">
+      <div style="font-size:12px;color:var(--text-2);margin-top:16px;margin-bottom:8px">之前的反馈</div>
+      <div id="fb-history" class="feedback-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 模板：所有工具页面 ==================== -->
+<div id="templates" class="hidden">
+
+  <div data-tool="img-compress">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <input type="file" id="ic-file" accept="image/jpeg,image/png,image/webp" multiple class="hidden" onchange="icUpload(event)">
+        <button class="tool-btn primary" onclick="document.getElementById('ic-file').click()">选图片（可多选）</button>
+        <select id="ic-level" class="tool-select" style="width:auto">
+          <option value="0.92">高清压缩（92%）</option>
+          <option value="0.8" selected>平衡压缩（80%）</option>
+          <option value="0.6">极致压缩（60%）</option>
+        </select>
+        <button class="tool-btn" onclick="icProcess()">开始压</button>
+        <button class="tool-btn danger" onclick="icClear()">清空</button>
+      </div>
+      <div class="p-2">
+        <div class="img-drop" onclick="document.getElementById('ic-file').click()">把图拖进来，或者点这儿选（JPG/PNG/WebP）</div>
+        <div id="ic-list" class="img-list"></div>
+      </div>
+      <div class="tool-meta"><span>原图总大小：<span id="ic-orig">0 KB</span></span><span>压缩后：<span id="ic-new">0 KB</span></span><span>节省：<span id="ic-save">0%</span></span></div>
+    </div>
+    <div class="tool-panel">
+      <div class="tool-toolbar"><span class="tool-label" style="margin:0">压缩结果</span><button class="tool-btn primary" onclick="icDownloadAll()">全部下载</button></div>
+      <div id="ic-result" class="p-2"><p class="text-xs text-gray-400">压好的图会显示在这儿</p></div>
+    </div>
+  </div>
+
+  <div data-tool="img-stitch">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <input type="file" id="ls-file" accept="image/*" multiple class="hidden" onchange="lsUpload(event)">
+        <button class="tool-btn primary" onclick="document.getElementById('ls-file').click()">选图片</button>
+        <button class="tool-btn" onclick="lsStitch()">生成拼接</button>
+        <button class="tool-btn primary" onclick="lsDownload()">下载 PNG</button>
+        <button class="tool-btn danger" onclick="lsClear()">清空</button>
+      </div>
+      <div class="p-2">
+        <div class="img-drop" onclick="document.getElementById('ls-file').click()">拖多张图进来（竖向拼）</div>
+        <div id="ls-list" class="img-list"></div>
+      </div>
+    </div>
+    <div class="tool-panel">
+      <div class="tool-toolbar"><span class="tool-label" style="margin:0">拼接预览</span></div>
+      <div id="ls-preview" class="longimg-preview"><p class="text-xs text-gray-400">预览区</p></div>
+    </div>
+  </div>
+
+  <div data-tool="img-watermark">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <input type="file" id="wm-file" accept="image/*" multiple class="hidden" onchange="wmUpload(event)">
+        <button class="tool-btn primary" onclick="document.getElementById('wm-file').click()">选图片</button>
+        <button class="tool-btn" onclick="wmApply()">加水印</button>
+        <button class="tool-btn primary" onclick="wmDownloadAll()">全部下载</button>
+        <button class="tool-btn danger" onclick="wmClear()">清空</button>
+      </div>
+      <div class="p-2 space-y-2">
+        <input id="wm-text" class="tool-input" value="NovaWorkspace" placeholder="水印文字">
+        <div class="flex-gap">
+          <label class="text-xs">字号 <input type="range" id="wm-size" min="12" max="80" value="24" oninput="wmPreviewAll()" style="width:100px"></label>
+          <label class="text-xs">透明度 <input type="range" id="wm-opacity" min="5" max="100" value="30" oninput="wmPreviewAll()" style="width:100px"></label>
+          <label class="text-xs">旋转 <input type="range" id="wm-rotate" min="0" max="90" value="30" oninput="wmPreviewAll()" style="width:100px"></label>
+        </div>
+        <div id="wm-list" class="img-list"></div>
+      </div>
+    </div>
+    <div class="tool-panel">
+      <div class="tool-toolbar"><span class="tool-label" style="margin:0">效果预览</span></div>
+      <div id="wm-preview" class="p-2"><p class="text-xs text-gray-400">选张图，看看水印啥效果</p></div>
+    </div>
+  </div>
+
+  <div data-tool="text-diff">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <button class="tool-btn primary" onclick="tdRun()">对比</button>
+        <button class="tool-btn" onclick="tdCopy()">复制结果</button>
+        <button class="tool-btn danger" onclick="tdClear()">清空</button>
+      </div>
+      <div class="split-2">
+        <textarea id="td-a" class="tool-textarea" style="height:180px;border:0;border-radius:0;border-right:1px solid var(--border)" placeholder="原文本..."></textarea>
+        <textarea id="td-b" class="tool-textarea" style="height:180px;border:0;border-radius:0" placeholder="新文本..."></textarea>
+      </div>
+      <div class="tool-meta"><span id="td-meta">-</span><span id="td-stats">-</span></div>
+    </div>
+    <div class="tool-panel">
+      <div class="tool-toolbar"><span class="tool-label" style="margin:0">差异结果（绿=新增 / 红=删除）</span></div>
+      <div id="td-out" class="tool-output" style="border:0;border-radius:0;min-height:120px;white-space:pre-wrap"></div>
+    </div>
+  </div>
+
+  <div data-tool="word-count">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <button class="tool-btn" onclick="wcCopy()">复制文本</button>
+        <button class="tool-btn danger" onclick="wcClear()">清空</button>
+      </div>
+      <textarea id="wc-in" oninput="wcUpdate()" class="tool-textarea" style="height:200px;border:0;border-radius:0" placeholder="把文字贴进来..."></textarea>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-2" id="wc-stats"></div>
+  </div>
+
+  <div data-tool="csv-json">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <input type="file" id="cj-file" accept=".csv,text/csv" class="hidden" onchange="cjUpload(event)">
+        <button class="tool-btn primary" onclick="document.getElementById('cj-file').click()">上传 CSV</button>
+        <button class="tool-btn primary" onclick="cjRun()">转换</button>
+        <button class="tool-btn" onclick="cjMinify()">压缩</button>
+        <button class="tool-btn" onclick="cjCopy()">复制</button>
+        <button class="tool-btn primary" onclick="cjDownload()">下载 JSON</button>
+        <button class="tool-btn danger" onclick="cjClear()">清空</button>
+      </div>
+      <textarea id="cj-in" class="tool-textarea" style="height:140px;border:0;border-radius:0" placeholder="把 CSV 贴进来（第一行是表头）..."></textarea>
+      <div class="tool-meta"><span>输入</span><span id="cj-inlen">0 字符</span></div>
+    </div>
+    <div class="tool-panel">
+      <div class="tool-toolbar"><span class="tool-label" style="margin:0">JSON 结果</span></div>
+      <textarea id="cj-out" readonly class="tool-textarea" style="height:200px;border:0;border-radius:0;background:var(--hover-bg)"></textarea>
+      <div class="tool-meta"><span id="cj-status">-</span><span id="cj-outlen">0 字符</span></div>
+    </div>
+  </div>
+
+  <div data-tool="markdown">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <button class="tool-btn" onclick="mdSample()">来点示例</button>
+        <button class="tool-btn" onclick="mdCopyHTML()">复制 HTML</button>
+        <button class="tool-btn primary" onclick="mdDownloadHTML()">下载 HTML</button>
+        <button class="tool-btn danger" onclick="mdClear()">清空</button>
+      </div>
+      <div class="split-2">
+        <textarea id="md-in" oninput="mdRender()" class="tool-textarea" style="height:320px;border:0;border-radius:0;border-right:1px solid var(--border)" placeholder="# 标题&#10;&#10;在这写 Markdown..."></textarea>
+        <div id="md-out" class="md-preview" style="height:320px;overflow:auto;border:0;border-radius:0"></div>
+      </div>
+    </div>
+  </div>
+
+  <div data-tool="json">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <button class="tool-btn primary" onclick="jsonFormat(2)">格式化 2 空格</button>
+        <button class="tool-btn primary" onclick="jsonFormat(4)">格式化 4 空格</button>
+        <button class="tool-btn" onclick="jsonMinify()">压缩</button>
+        <button class="tool-btn" onclick="jsonValidate()">校验</button>
+        <button class="tool-btn" onclick="jsonCopy()">复制</button>
+        <button class="tool-btn danger" onclick="jsonClear()">清空</button>
+      </div>
+      <textarea id="json-in" oninput="jsonValidate(true)" class="tool-textarea" style="height:160px;border:0;border-radius:0" placeholder="把 JSON 贴进来..."></textarea>
+      <div class="tool-meta"><span id="json-status">等着呢</span><span id="json-inlen">0 字符</span></div>
+    </div>
+    <div class="tool-panel">
+      <textarea id="json-out" readonly class="tool-textarea" style="height:240px;border:0;border-radius:0;background:var(--hover-bg)"></textarea>
+      <div class="tool-meta"><span>输出</span><span id="json-outlen">0 字符</span></div>
+    </div>
+  </div>
+
+  <div data-tool="base64">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <button class="tool-btn primary" onclick="b64Run('e')">编码</button>
+        <button class="tool-btn primary" onclick="b64Run('d')">解码</button>
+        <button class="tool-btn" onclick="b64Swap()">换个位置</button>
+        <button class="tool-btn" onclick="b64Copy()">复制</button>
+        <button class="tool-btn danger" onclick="b64Clear()">清空</button>
+      </div>
+      <textarea id="b64-in" oninput="b64Len()" class="tool-textarea" style="height:120px;border:0;border-radius:0" placeholder="文字或 Base64 都行..."></textarea>
+      <div class="tool-meta"><span id="b64-err" style="color:var(--error)"></span><span id="b64-inlen">0 字符</span></div>
+    </div>
+    <div class="tool-panel">
+      <textarea id="b64-out" readonly class="tool-textarea" style="height:120px;border:0;border-radius:0;background:var(--hover-bg)"></textarea>
+      <div class="tool-meta"><span>输出</span><span id="b64-outlen">0 字符</span></div>
+    </div>
+  </div>
+
+  <div data-tool="md5">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <button class="tool-btn primary" onclick="md5Run()">算 MD5</button>
+        <select id="md5-mode" class="tool-select" style="width:auto" onchange="md5Run()">
+          <option value="32u" selected>32 位大写</option>
+          <option value="32l">32 位小写</option>
+          <option value="16u">16 位大写</option>
+          <option value="16l">16 位小写</option>
+        </select>
+        <button class="tool-btn" onclick="md5Copy()">复制</button>
+        <button class="tool-btn danger" onclick="md5Clear()">清空</button>
+      </div>
+      <input id="md5-in" oninput="md5Len()" class="tool-input" style="border:0;border-radius:0" placeholder="要加密的文字...">
+      <div class="tool-meta"><span>输入</span><span id="md5-inlen">0 字符</span></div>
+    </div>
+    <div class="tool-panel"><div id="md5-out" class="tool-output" style="border:0;border-radius:0">结果会出现在这儿</div></div>
+  </div>
+
+  <div data-tool="regex">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <button class="tool-btn primary" onclick="reRun()">跑一下</button>
+        <label class="text-xs flex items-center gap-1"><input type="checkbox" id="re-g" checked onchange="reRun()"> g</label>
+        <label class="text-xs flex items-center gap-1"><input type="checkbox" id="re-i" onchange="reRun()"> i</label>
+        <label class="text-xs flex items-center gap-1"><input type="checkbox" id="re-m" onchange="reRun()"> m</label>
+        <label class="text-xs flex items-center gap-1"><input type="checkbox" id="re-s" onchange="reRun()"> s</label>
+      </div>
+      <div class="p-2 space-y-2">
+        <input id="re-in" class="tool-input" placeholder="正则表达式，比如 \d+" oninput="reRun()">
+        <textarea id="re-text" class="tool-textarea" style="height:100px" placeholder="拿这段文字来试试..." oninput="reRun()"></textarea>
+      </div>
+      <div class="tool-meta"><span id="re-status">-</span><span id="re-count">0 处匹配</span></div>
+    </div>
+    <div class="tool-panel">
+      <div class="tool-toolbar"><span class="tool-label" style="margin:0">高亮预览</span></div>
+      <div id="re-highlight" class="tool-output" style="border:0;border-radius:0;min-height:80px"></div>
+    </div>
+  </div>
+
+  <div data-tool="timestamp">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <button class="tool-btn primary" onclick="tsRun()">时间戳 → 日期</button>
+        <button class="tool-btn primary" onclick="tsReverse()">日期 → 时间戳</button>
+        <button class="tool-btn" onclick="tsNow()">就现在</button>
+        <button class="tool-btn" onclick="tsCopy()">复制</button>
+      </div>
+      <div class="p-2 space-y-2">
+        <div class="split-2">
+          <input id="ts-in" class="tool-input" placeholder="时间戳（10 位秒 / 13 位毫秒）">
+          <input id="ts-date" type="datetime-local" class="tool-input">
+        </div>
+      </div>
+      <div class="tool-meta"><span>结果</span></div>
+    </div>
+    <div class="tool-panel"><div id="ts-out" class="tool-output" style="border:0;border-radius:0">-</div></div>
+  </div>
+
+  <div data-tool="url">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <button class="tool-btn primary" onclick="urlRun('e')">编码</button>
+        <button class="tool-btn primary" onclick="urlRun('d')">解码</button>
+        <button class="tool-btn" onclick="urlCopy()">复制</button>
+        <button class="tool-btn danger" onclick="urlClear()">清空</button>
+      </div>
+      <textarea id="url-in" class="tool-textarea" style="height:100px;border:0;border-radius:0" placeholder="URL 或者文字..."></textarea>
+    </div>
+    <div class="tool-panel">
+      <textarea id="url-out" readonly class="tool-textarea" style="height:100px;border:0;border-radius:0;background:var(--hover-bg)"></textarea>
+    </div>
+  </div>
+
+  <div data-tool="uuid">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <button class="tool-btn primary" onclick="uuidGen()">生成</button>
+        <button class="tool-btn" onclick="uuidCopy()">全部复制</button>
+        <input id="uuid-count" type="number" value="5" min="1" max="100" class="tool-input" style="width:80px">
+      </div>
+      <div id="uuid-out" class="tool-output" style="border:0;border-radius:0;min-height:80px">-</div>
+    </div>
+  </div>
+
+  <div data-tool="editor">
+    <div class="tool-panel" style="background:#282c34;border-color:#1f232a">
+      <div class="tool-toolbar" style="background:#21252b;border-color:#1f232a">
+        <select id="ed-lang" onchange="edHighlight()" class="tool-select" style="width:auto;background:#1f232a;color:#fff;border-color:#1f232a">
+          <option value="javascript">JavaScript</option>
+          <option value="python">Python</option>
+          <option value="html">HTML</option>
+          <option value="css">CSS</option>
+          <option value="json">JSON</option>
+        </select>
+        <button class="tool-btn" style="background:#1f232a;color:#fff;border-color:#1f232a" onclick="edRun()">▶ 跑一下</button>
+        <button class="tool-btn" style="background:#1f232a;color:#fff;border-color:#1f232a" onclick="edCopy()">复制</button>
+        <button class="tool-btn" style="background:#1f232a;color:#fff;border-color:#1f232a" onclick="edClear()">清空</button>
+      </div>
+      <div style="height:320px">
+        <div class="editor-wrap" style="border:0;border-radius:0;height:100%">
+          <div id="ed-gutter" class="editor-gutter"></div>
+          <div class="editor-area">
+            <textarea id="ed-in" oninput="edHighlight()" onscroll="edSync()" spellcheck="false" placeholder="// 代码写这儿..."></textarea>
+            <pre id="ed-pre" aria-hidden="true"><code id="ed-out" class="language-javascript"></code></pre>
+          </div>
+        </div>
+      </div>
+      <div class="tool-meta" style="background:#21252b;border-color:#1f232a;color:#9ca3af"><span>运行结果</span></div>
+      <div id="ed-run" class="tool-output" style="border:0;border-radius:0;background:#000;color:#22c55e;min-height:60px;max-height:120px;overflow:auto"></div>
+    </div>
+  </div>
+
+  <div data-tool="color">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <button class="tool-btn" onclick="colorCopy('hex')">复制 HEX</button>
+        <button class="tool-btn" onclick="colorCopy('rgb')">复制 RGB</button>
+        <button class="tool-btn primary" onclick="colorDownloadCSS()">下载 CSS</button>
+      </div>
+      <input type="color" id="color-picker" value="#1677ff" oninput="colorUpdate()" style="width:100%;height:120px;border:0;cursor:pointer;display:block">
+      <div class="p-3 font-mono text-sm space-y-1" style="font-family:monospace">
+        <p>HEX: <span id="color-hex" class="font-bold">#1677ff</span></p>
+        <p>RGB: <span id="color-rgb">22, 119, 255</span></p>
+        <p>HSL: <span id="color-hsl">216, 100%, 54%</span></p>
+      </div>
+    </div>
+    <div class="tool-panel">
+      <div class="tool-toolbar"><span class="tool-label" style="margin:0">HEX ↔ RGB 来回转</span></div>
+      <div class="p-2 space-y-2">
+        <input id="color-hex-in" class="tool-input" placeholder="#1677ff" oninput="colorFromHex()">
+        <input id="color-rgb-in" class="tool-input" placeholder="22, 119, 255" oninput="colorFromRgb()">
+      </div>
+    </div>
+  </div>
+
+  <div data-tool="gradient">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <button class="tool-btn primary" onclick="gradAdd()">+ 加个色标</button>
+        <button class="tool-btn" onclick="gradCopy()">复制 CSS</button>
+        <button class="tool-btn primary" onclick="gradDownload()">下载 CSS</button>
+      </div>
+      <div class="p-2 space-y-2">
+        <div id="grad-stops" class="space-y-2"></div>
+        <div class="flex-gap">
+          <label class="text-xs">角度 <input type="range" id="grad-angle" min="0" max="360" value="90" oninput="gradUpdate()" style="width:120px"> <span id="grad-angle-val">90°</span></label>
+          <select id="grad-type" class="tool-select" style="width:auto" onchange="gradUpdate()">
+            <option value="linear">线性</option>
+            <option value="radial">径向</option>
+          </select>
+        </div>
+      </div>
+      <div id="grad-preview" style="height:160px;background:linear-gradient(90deg,#1677ff,#22c55e)"></div>
+      <code id="grad-code" class="block p-3 text-xs" style="border-top:1px solid var(--border);background:var(--hover-bg);word-break:break-all"></code>
+    </div>
+  </div>
+
+  <div data-tool="jwt">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <button class="tool-btn primary" onclick="jwtRun()">解析</button>
+        <button class="tool-btn" onclick="jwtCopy()">复制 Payload</button>
+        <button class="tool-btn danger" onclick="jwtClear()">清空</button>
+      </div>
+      <textarea id="jwt-in" oninput="jwtRun()" class="tool-textarea" style="height:120px;border:0;border-radius:0" placeholder="把 JWT Token 贴进来..."></textarea>
+    </div>
+    <div class="split-2">
+      <div class="tool-panel"><div class="tool-toolbar"><span class="tool-label" style="margin:0">Header</span></div><div id="jwt-header" class="tool-output" style="border:0;border-radius:0;min-height:100px"></div></div>
+      <div class="tool-panel"><div class="tool-toolbar"><span class="tool-label" style="margin:0">Payload</span></div><div id="jwt-payload" class="tool-output" style="border:0;border-radius:0;min-height:100px"></div></div>
+    </div>
+    <div class="tool-panel"><div class="tool-toolbar"><span class="tool-label" style="margin:0">状态</span></div><div id="jwt-status" class="p-2 text-sm">-</div></div>
+  </div>
+
+  <div data-tool="hash-compare">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <button class="tool-btn primary" onclick="hcRun()">算一算，比一比</button>
+        <button class="tool-btn" onclick="hcClear()">清空</button>
+      </div>
+      <div class="split-2">
+        <textarea id="hc-a" class="tool-textarea" style="height:100px" placeholder="文字 A..."></textarea>
+        <textarea id="hc-b" class="tool-textarea" style="height:100px" placeholder="文字 B..."></textarea>
+      </div>
+    </div>
+    <div class="tool-panel">
+      <div id="hc-out" class="p-3 text-sm space-y-2"></div>
+    </div>
+  </div>
+
+  <div data-tool="text-clean">
+    <div class="tool-panel">
+      <div class="tool-toolbar">
+        <button class="tool-btn" onclick="tcRun('dedupe')">去重行</button>
+        <button class="tool-btn" onclick="tcRun('trim')">去首尾空格</button>
+        <button class="tool-btn" onclick="tcRun('empty')">去空行</button>
+        <button class="tool-btn" onclick="tcRun('symbol')">去特殊符号</button>
+        <button class="tool-btn" onclick="tcRun('number')">去数字</button>
+        <button class="tool-btn" onclick="tcRun('space')">合并空格</button>
+        <button class="tool-btn primary" onclick="tcCopy()">复制</button>
+        <button class="tool-btn danger" onclick="tcClear()">清空</button>
+      </div>
+      <textarea id="tc-in" class="tool-textarea" style="height:160px;border:0;border-radius:0" placeholder="把要清理的文字贴进来..."></textarea>
+      <div class="tool-meta"><span>输入</span><span id="tc-inlen">0 字符</span></div>
+    </div>
+    <div class="tool-panel">
+      <textarea id="tc-out" readonly class="tool-textarea" style="height:160px;border:0;border-radius:0;background:var(--hover-bg)"></textarea>
+      <div class="tool-meta"><span>输出</span><span id="tc-outlen">0 字符</span></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ==================== 登录系统 ====================
+const USERS_KEY = 'nova_users';
+const SESSION_KEY = 'nova_session';
+const GUEST_KEY = 'nova_guest';
+const GUEST_LIMIT = 30;
+const GUEST_DATE_KEY = 'nova_guest_date';
+const GUEST_COUNT_KEY = 'nova_guest_count';
+const FEEDBACK_KEY = 'nova_feedback';
+let authMode = 'login';
+
+function hashPass(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) {
+    h = ((h << 5) - h) + s.charCodeAt(i);
+    h |= 0;
+  }
+  return 'h' + Math.abs(h).toString(36) + '_' + s.length;
+}
+function getUsers() {
+  try { return JSON.parse(localStorage.getItem(USERS_KEY) || '{}'); } catch (e) { return {}; }
+}
+function saveUsers(u) { localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+function setSession(name) { localStorage.setItem(SESSION_KEY, name); }
+function getSession() { return localStorage.getItem(SESSION_KEY); }
+function clearSession() { localStorage.removeItem(SESSION_KEY); }
+
+function toggleAuthMode() {
+  authMode = authMode === 'login' ? 'register' : 'login';
+  const isReg = authMode === 'register';
+  document.getElementById('login-subtitle').innerText = isReg ? '创建新账号' : '登录以继续';
+  document.getElementById('login-pass2-wrap').classList.toggle('hidden', !isReg);
+  document.getElementById('login-btn').innerText = isReg ? '注册' : '登录';
+  document.getElementById('login-btn').onclick = isReg ? doRegister : doLogin;
+  document.getElementById('register-btn').innerText = isReg ? '已有账号？登录' : '没有账号？注册';
+  document.getElementById('login-msg').innerText = '';
+}
+function showLoginMsg(msg, type) {
+  const el = document.getElementById('login-msg');
+  el.innerText = msg;
+  el.style.color = type === 'err' ? 'var(--error)' : 'var(--success)';
+}
+function doLogin() {
+  const name = document.getElementById('login-user').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  if (!name || !pass) { showLoginMsg('用户名和密码都得填', 'err'); return; }
+  const users = getUsers();
+  if (!users[name]) { showLoginMsg('这个用户名还没注册过', 'err'); return; }
+  if (users[name].hash !== hashPass(pass)) { showLoginMsg('密码不对', 'err'); return; }
+  setSession(name);
+  showLoginMsg('进来了', 'ok');
+  setTimeout(() => goTo('home'), 300);
+}
+function doRegister() {
+  const name = document.getElementById('login-user').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const pass2 = document.getElementById('login-pass2').value;
+  if (!name || !pass) { showLoginMsg('用户名和密码都得填', 'err'); return; }
+  if (name.length < 2) { showLoginMsg('用户名至少 2 个字符', 'err'); return; }
+  if (pass.length < 4) { showLoginMsg('密码至少 4 位', 'err'); return; }
+  if (pass !== pass2) { showLoginMsg('两次输入的密码不一样', 'err'); return; }
+  const users = getUsers();
+  if (users[name]) { showLoginMsg('这个用户名已经有人用了', 'err'); return; }
+  users[name] = { hash: hashPass(pass), created: Date.now() };
+  saveUsers(users);
+  setSession(name);
+  showLoginMsg('注册好了，马上进去', 'ok');
+  setTimeout(() => goTo('home'), 300);
+}
+function doGuest() {
+  setSession('__guest__');
+  goTo('home');
+}
+function isGuest() { return getSession() === '__guest__'; }
+function getGuestCount() {
+  const today = new Date().toDateString();
+  if (localStorage.getItem(GUEST_DATE_KEY) !== today) {
+    localStorage.setItem(GUEST_DATE_KEY, today);
+    localStorage.setItem(GUEST_COUNT_KEY, '0');
+    return 0;
+  }
+  return parseInt(localStorage.getItem(GUEST_COUNT_KEY) || '0');
+}
+function incGuestCount() {
+  const n = getGuestCount() + 1;
+  localStorage.setItem(GUEST_COUNT_KEY, String(n));
+  return n;
+}
+function canGuestChat() { return !isGuest() || getGuestCount() < GUEST_LIMIT; }
+function logout() {
+  clearSession();
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+  document.getElementById('login-pass2').value = '';
+  document.getElementById('login-msg').innerText = '';
+  authMode = 'login';
+  document.getElementById('login-subtitle').innerText = '登录以继续';
+  document.getElementById('login-pass2-wrap').classList.add('hidden');
+  document.getElementById('login-btn').innerText = '登录';
+  document.getElementById('login-btn').onclick = doLogin;
+  document.getElementById('register-btn').innerText = '没有账号？注册';
+  goTo('landing');
+}
+function enterWorkspace() {
+  if (getSession()) {
+    goTo('home');
+  } else {
+    goTo('login');
+  }
+}
+
+// ==================== 用户反馈 ====================
+function openFeedback() {
+  document.getElementById('feedback-overlay').classList.add('active');
+  document.getElementById('fb-msg').innerText = '';
+  renderFeedbackHistory();
+}
+function closeFeedback() {
+  document.getElementById('feedback-overlay').classList.remove('active');
+}
+function getFeedbacks() {
+  try { return JSON.parse(localStorage.getItem(FEEDBACK_KEY) || '[]'); } catch (e) { return []; }
+}
+function submitFeedback() {
+  const type = document.getElementById('fb-type').value;
+  const content = document.getElementById('fb-content').value.trim();
+  const msg = document.getElementById('fb-msg');
+  if (!content) {
+    msg.innerText = '写点什么再提交吧';
+    msg.style.color = 'var(--error)';
+    return;
+  }
+  const list = getFeedbacks();
+  const user = isGuest() ? '游客' : (getSession() || '未知');
+  list.unshift({ type, content, user, time: Date.now() });
+  localStorage.setItem(FEEDBACK_KEY, JSON.stringify(list));
+  document.getElementById('fb-content').value = '';
+  msg.innerText = '收到了，谢谢。';
+  msg.style.color = 'var(--success)';
+  renderFeedbackHistory();
+}
+function renderFeedbackHistory() {
+  const list = getFeedbacks();
+  const wrap = document.getElementById('fb-history-wrap');
+  const box = document.getElementById('fb-history');
+  if (!list.length) {
+    wrap.style.display = 'none';
+    return;
+  }
+  wrap.style.display = 'block';
+  box.innerHTML = list.slice(0, 10).map(f => {
+    const d = new Date(f.time);
+    return `<div class="feedback-item"><div style="font-weight:600;color:var(--text-1)">[${f.type}] ${escapeHtml(f.content)}</div><div class="time">${f.user} · ${d.toLocaleString()}</div></div>`;
+  }).join('');
+}
+
+// ==================== 工具元数据 ====================
+const CATEGORIES = ['全部', '图像商业版', '办公商业版', '开发商业版', '设计辅助', '安全与文本'];
+const TOOLS = [
+  { id: 'img-compress', name: '图片极速压缩', desc: '批量压缩 JPG/PNG/WebP，隐私优先', cat: '图像商业版', icon: 'image' },
+  { id: 'img-stitch', name: '长图拼接工具', desc: '竖向无缝拼接多张图片，可排序删除', cat: '图像商业版', icon: 'layers' },
+  { id: 'img-watermark', name: '全屏防伪水印', desc: '自定义文字、透明度、旋转，批量加水印', cat: '图像商业版', icon: 'shield' },
+  { id: 'text-diff', name: '文本精细对比', desc: '字符级 LCS，新增绿、删除红', cat: '办公商业版', icon: 'diff' },
+  { id: 'word-count', name: '专业字数统计', desc: '汉字、字母、数字、符号、空行多维统计', cat: '办公商业版', icon: 'count' },
+  { id: 'csv-json', name: 'CSV 转 JSON', desc: '粘贴或上传 CSV，自动识别表头转 JSON', cat: '办公商业版', icon: 'table' },
+  { id: 'markdown', name: 'Markdown 预览', desc: '实时渲染 Markdown，导出 HTML', cat: '办公商业版', icon: 'markdown' },
+  { id: 'json', name: 'JSON 格式化', desc: '美化 / 压缩 / 校验 / 高亮', cat: '开发商业版', icon: 'braces' },
+  { id: 'base64', name: 'Base64 转换', desc: '编码 / 解码，兼容中文与 emoji', cat: '开发商业版', icon: 'code' },
+  { id: 'md5', name: 'MD5 特征加密', desc: '32/16 位，大写/小写可切换', cat: '开发商业版', icon: 'lock' },
+  { id: 'regex', name: '正则测试器', desc: '实时高亮匹配，支持 g/i/m/s', cat: '开发商业版', icon: 'regex' },
+  { id: 'timestamp', name: '时间戳转换', desc: '10/13 位自动识别，双向转换', cat: '开发商业版', icon: 'clock' },
+  { id: 'url', name: 'URL 编解码', desc: '中文、特殊字符安全编解码', cat: '开发商业版', icon: 'link' },
+  { id: 'uuid', name: 'UUID 生成', desc: 'v4 批量生成，最多 100 个', cat: '开发商业版', icon: 'hash' },
+  { id: 'editor', name: '代码编辑器', desc: '行号 + 高亮 + 运行 JS/HTML/CSS', cat: '开发商业版', icon: 'terminal' },
+  { id: 'color', name: '颜色格式转换', desc: '取色器 + HEX↔RGB↔HSL', cat: '设计辅助', icon: 'palette' },
+  { id: 'gradient', name: 'CSS 渐变生成', desc: '多色标、角度、透明度，生成 CSS', cat: '设计辅助', icon: 'gradient' },
+  { id: 'jwt', name: 'JWT 解析器', desc: '解码 Header/Payload，检查过期', cat: '安全与文本', icon: 'key' },
+  { id: 'hash-compare', name: '哈希对比', desc: 'MD5/SHA-1/SHA-256 并行比对', cat: '安全与文本', icon: 'check' },
+  { id: 'text-clean', name: '文本去重与清洗', desc: '去重、去空行、去符号、合并空格', cat: '安全与文本', icon: 'broom' },
+];
+
+const ICONS = {
+  image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>',
+  layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2 10 6-10 6L2 8l10-6z"/><path d="m2 16 10 6 10-6"/><path d="m2 12 10 6 10-6"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  diff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v18"/><path d="M16 3v18"/><path d="M3 8h5"/><path d="M16 16h5"/></svg>',
+  count: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>',
+  table: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 3v18"/></svg>',
+  markdown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 15V9l3 3 3-3v6"/><path d="M16 9v6"/><path d="m14 13 2 2 2-2"/></svg>',
+  braces: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1"/><path d="M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"/></svg>',
+  code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+  regex: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3v10"/><path d="m12.67 5.5 8.66 5"/><path d="m12.67 10.5 8.66-5"/><circle cx="5" cy="17" r="2"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+  link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+  hash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="M16 3l-2 18"/></svg>',
+  terminal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
+  palette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>',
+  gradient: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15h18"/><path d="M3 9h18"/></svg>',
+  key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+  broom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 3-7 7"/><path d="M12 10 3 19l2 2 9-9"/><path d="M14 12 8 6"/></svg>',
+};
+
+let currentCat = '全部';
+const RECENT_KEY = 'nova_recent_tools';
+const THEME_KEY = 'nova_theme';
+
+function initTheme() {
+  const saved = localStorage.getItem(THEME_KEY);
+  if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+}
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if (isDark) {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem(THEME_KEY, 'light');
+  } else {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem(THEME_KEY, 'dark');
+  }
+}
+
+function goTo(page) {
+  const session = getSession();
+  if (!['landing', 'intro', 'login'].includes(page) && !session) page = 'login';
+  document.querySelectorAll('.page').forEach(p => { p.style.display = 'none'; p.classList.remove('active-block', 'active-flex'); });
+  const target = document.getElementById('page-' + page);
+  if (!target) return;
+  target.style.display = 'flex';
+  target.classList.add(['login', 'landing', 'home', 'dashboard', 'chat'].includes(page) ? 'active-flex' : 'active-block');
+  if (page === 'dashboard') { renderRecent(); renderCats(); filterTools(); }
+  if (page === 'home') {
+    const u = document.getElementById('current-user');
+    if (u) u.innerText = isGuest() ? '游客' : (getSession() || '-');
+    const tip = document.getElementById('guest-tip');
+    if (tip) {
+      if (isGuest()) {
+        const left = GUEST_LIMIT - getGuestCount();
+        tip.innerText = ` · 还剩 ${left} 条对话`;
+      } else tip.innerText = '';
+    }
+  }
+  if (page === 'login') {
+    const gs = document.getElementById('guest-status');
+    if (gs) {
+      const left = GUEST_LIMIT - getGuestCount();
+      gs.innerText = `游客今天还能聊 ${left} 条`;
+    }
+  }
+}
+
+function openTool(id) {
+  const tool = TOOLS.find(t => t.id === id);
+  if (!tool) return;
+  document.getElementById('tool-title').innerText = tool.name;
+  document.getElementById('tool-back-btn').onclick = () => goTo('dashboard');
+  const body = document.getElementById('tool-body');
+  const tpl = document.querySelector(`#templates [data-tool="${id}"]`);
+  body.innerHTML = tpl ? tpl.innerHTML : '<p>这个工具还没做</p>';
+  goTo('tool');
+  addRecent(id);
+  setTimeout(() => {
+    if (id === 'color') colorUpdate();
+    if (id === 'gradient') gradInit();
+    if (id === 'md5') md5Len();
+    if (id === 'word-count') wcUpdate();
+    if (id === 'editor') edHighlight();
+    if (id === 'timestamp') tsInit();
+    if (id === 'json') jsonValidate(true);
+  }, 30);
+}
+
+function addRecent(id) {
+  let list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+  list = list.filter(x => x !== id);
+  list.unshift(id);
+  list = list.slice(0, 5);
+  localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+}
+function renderRecent() {
+  const list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+  const wrap = document.getElementById('recent-wrap');
+  const box = document.getElementById('recent-list');
+  if (!wrap || !box) return;
+  if (!list.length) { wrap.classList.add('hidden'); return; }
+  wrap.classList.remove('hidden');
+  box.innerHTML = list.map(id => {
+    const t = TOOLS.find(x => x.id === id);
+    return t ? `<span class="recent-item" onclick="openTool('${id}')">${t.name}</span>` : '';
+  }).join('');
+}
+function renderCats() {
+  const bar = document.getElementById('cat-bar');
+  if (!bar) return;
+  bar.innerHTML = CATEGORIES.map(c =>
+    `<div class="cat-tag ${c === currentCat ? 'active' : ''}" onclick="setCat('${c}')">${c}</div>`
+  ).join('');
+}
+function setCat(c) { currentCat = c; renderCats(); filterTools(); }
+function filterTools() {
+  const kw = (document.getElementById('global-search').value || '').trim().toLowerCase();
+  let list = TOOLS;
+  if (currentCat !== '全部') list = list.filter(t => t.cat === currentCat);
+  if (kw) list = list.filter(t => t.name.toLowerCase().includes(kw) || t.desc.toLowerCase().includes(kw) || t.cat.toLowerCase().includes(kw));
+  const grid = document.getElementById('cards-grid');
+  const title = document.getElementById('section-title');
+  if (!grid) return;
+  title.innerText = currentCat === '全部' ? '全部工具' : currentCat;
+  if (!list.length) { grid.innerHTML = '<div class="empty-tip">没找到对应的工具</div>'; return; }
+  grid.innerHTML = list.map(t => `
+    <div class="tool-card" onclick="openTool('${t.id}')">
+      <div class="icon">${ICONS[t.icon] || ICONS.code}</div>
+      <div class="info"><h4>${t.name}</h4><p>${t.desc}</p></div>
+    </div>
+  `).join('');
+}
+
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => toast('复制好了')).catch(() => fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast('复制好了'); } catch (e) { toast('没复制上，手动选一下吧', 'error'); }
+  document.body.removeChild(ta);
+}
+function toast(msg, type = 'ok') {
+  const t = document.createElement('div');
+  t.style.cssText = `position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:${type === 'error' ? 'var(--error)' : 'var(--success)'};color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,.15)`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 1800);
+}
+function downloadText(text, filename, mime = 'text/plain;charset=utf-8') {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function readFileAsText(file) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsText(file); });
+}
+function readFileAsDataURL(file) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+}
+
+// ==================== AI 聊天 ====================
+let currentSystemPrompt = '', chatHistories = {}, lastRequestTime = 0;
+const MIN_INTERVAL = 31000;
+let isSending = false;
+
+const LOCAL_KB = {
+  greeting: ['你好','嗨','hello','hi','在吗','早上好','晚上好'],
+  code: ['代码','报错','bug','函数','变量','循环','数组','对象','接口','api','调试','异常'],
+  design: ['配色','颜色','设计','排版','字体','间距','阴影','渐变','ui','ux','对比度'],
+  mood_bad: ['难过','焦虑','压力','累','烦','郁闷','伤心','崩溃'],
+  mood_good: ['开心','高兴','太好了','哈哈','爽','棒'],
+  question: ['怎么','如何','为什么','什么','能不能','可以吗','?','？'],
+};
+const LOCAL_REPLIES = {
+  greeting: ['你好！我在这儿，有什么可以帮你的？','嗨，很高兴见到你。今天想聊点什么？','你好呀！需要写代码、调设计，还是随便聊聊？'],
+  code: ['先把完整报错和复现代码贴出来，我帮你定位。','写代码时先理清输入、输出和边界情况，再动手。','遇到 bug 先复现，再二分法缩小范围，比盲目改快得多。','函数保持单一职责，参数别超过 3 个，可读性会好很多。'],
+  design: ['配色可以用 60-30-10 法则：主色 60%，辅助色 30%，强调色 10%。','排版先拉开字号层级，行高 1.5 左右最舒适。','留白不是浪费，是呼吸感。先加间距，再考虑加元素。','对比度至少 4.5:1 才符合 WCAG AA，正文尤其重要。'],
+  mood_bad: ['听起来你状态不太好，先深呼吸，休息一下。需要的话我陪你聊聊。','别急，慢慢来。把事情拆小，一件一件处理会轻松很多。'],
+  mood_good: ['看到你开心我也很高兴！发生了什么好事？','太好了！保持这个状态，继续冲。'],
+  question: ['能再具体说说吗？这样我能更好地帮你。','这个问题可以从几个角度想，你更关注哪一方面？'],
+  default: ['我明白了。能再具体说说你的需求吗？','嗯，我在听。继续说说？','这个话题挺有意思的，你怎么看？'],
+};
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function localReply(text, history) {
+  const t = text.toLowerCase();
+  const lastReplies = history.filter(h => h.role === 'assistant').map(h => h.content);
+  const fresh = arr => { const f = arr.filter(x => !lastReplies.includes(x)); return f.length ? f : arr; };
+  if (LOCAL_KB.greeting.some(k => t.includes(k))) return pick(fresh(LOCAL_REPLIES.greeting));
+  if (LOCAL_KB.mood_bad.some(k => t.includes(k))) return pick(fresh(LOCAL_REPLIES.mood_bad));
+  if (LOCAL_KB.mood_good.some(k => t.includes(k))) return pick(fresh(LOCAL_REPLIES.mood_good));
+  if (LOCAL_KB.code.some(k => t.includes(k))) return pick(fresh(LOCAL_REPLIES.code));
+  if (LOCAL_KB.design.some(k => t.includes(k))) return pick(fresh(LOCAL_REPLIES.design));
+  if (LOCAL_KB.question.some(k => t.includes(k))) return pick(fresh(LOCAL_REPLIES.question));
+  return pick(fresh(LOCAL_REPLIES.default));
+}
+function openChat(title, prompt) {
+  document.getElementById('chat-title').innerText = title;
+  currentSystemPrompt = prompt;
+  if (!chatHistories[title]) chatHistories[title] = [{ role: 'assistant', content: `你好，我是${title}。请告诉我你的需求。` }];
+  renderChat(title);
+  goTo('chat');
+}
+function renderChat(title) {
+  const box = document.getElementById('chat-box');
+  box.innerHTML = chatHistories[title].map(m =>
+    `<div class="chat-msg ${m.role === 'user' ? 'user' : 'assistant'}"><div class="chat-bubble">${escapeHtml(m.content)}</div></div>`
+  ).join('');
+  box.scrollTop = box.scrollHeight;
+}
+function addMsg(role, text) {
+  const title = document.getElementById('chat-title').innerText;
+  chatHistories[title].push({ role, content: text });
+  renderChat(title);
+}
+async function sendMsg() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text || isSending) return;
+  if (isGuest() && !canGuestChat()) {
+    addMsg('user', text);
+    input.value = '';
+    addMsg('assistant', `今天的 ${GUEST_LIMIT} 条用完了。想要不限次数，退出后注册一个账号就行。`);
+    return;
+  }
+  const title = document.getElementById('chat-title').innerText;
+  addMsg('user', text);
+  input.value = '';
+  if (isGuest()) incGuestCount();
+  const box = document.getElementById('chat-box');
+  const lid = 'loading-' + Date.now();
+  box.innerHTML += `<div class="typing" id="${lid}">正在想...</div>`;
+  box.scrollTop = box.scrollHeight;
+  const now = Date.now();
+  if (now - lastRequestTime < MIN_INTERVAL) {
+    document.getElementById(lid)?.remove();
+    addMsg('assistant', localReply(text, chatHistories[title]));
+    return;
+  }
+  isSending = true;
+  lastRequestTime = now;
+  try {
+    const history = chatHistories[title].slice(-10).map(m => ({ role: m.role, content: m.content }));
+    const res = await fetch('https://text.pollinations.ai/openai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'openai', messages: [{ role: 'system', content: currentSystemPrompt }, ...history] })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const content = data?.choices?.[0]?.message?.content;
+    document.getElementById(lid)?.remove();
+    addMsg('assistant', content && content.trim() ? content.trim() : localReply(text, chatHistories[title]));
+  } catch (e) {
+    document.getElementById(lid)?.remove();
+    addMsg('assistant', localReply(text, chatHistories[title]));
+  } finally { isSending = false; }
+}
+
+// ==================== 工具逻辑 ====================
+let icFiles = [];
+function icUpload(e) { Array.from(e.target.files).forEach(f => { if (f.type.startsWith('image/')) icFiles.push({ file: f, orig: f.size, compressed: null }); }); icRender(); document.getElementById('ic-file').value = ''; }
+function icRender() {
+  const list = document.getElementById('ic-list'); list.innerHTML = '';
+  let origTotal = 0;
+  icFiles.forEach((item, i) => {
+    origTotal += item.orig;
+    const url = URL.createObjectURL(item.file);
+    const div = document.createElement('div');
+    div.className = 'img-item';
+    div.innerHTML = `<img src="${url}"><div class="meta">${(item.orig/1024).toFixed(1)} KB</div><button class="del" onclick="icRemove(${i})">×</button>`;
+    list.appendChild(div);
+  });
+  document.getElementById('ic-orig').innerText = (origTotal / 1024).toFixed(1) + ' KB';
+  const newTotal = icFiles.reduce((s, x) => s + (x.compressed ? x.compressed.size : 0), 0);
+  document.getElementById('ic-new').innerText = (newTotal / 1024).toFixed(1) + ' KB';
+  document.getElementById('ic-save').innerText = origTotal && newTotal ? Math.round((1 - newTotal / origTotal) * 100) + '%' : '0%';
+}
+function icRemove(i) { icFiles.splice(i, 1); icRender(); icRenderResult(); }
+function icClear() { icFiles = []; icRender(); icRenderResult(); }
+async function icProcess() {
+  if (!icFiles.length) { toast('先选张图吧', 'error'); return; }
+  const quality = parseFloat(document.getElementById('ic-level').value);
+  for (const item of icFiles) {
+    if (item.compressed) continue;
+    const url = await readFileAsDataURL(item.file);
+    const img = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.src = url; });
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width; canvas.height = img.height;
+    canvas.getContext('2d').drawImage(img, 0, 0);
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', quality));
+    item.compressed = blob;
+  }
+  icRender(); icRenderResult(); toast('压好了');
+}
+function icRenderResult() {
+  const box = document.getElementById('ic-result');
+  if (!icFiles.some(x => x.compressed)) { box.innerHTML = '<p class="text-xs text-gray-400">压好的图会显示在这儿</p>'; return; }
+  box.innerHTML = '<div class="img-list">' + icFiles.filter(x => x.compressed).map((item, i) => {
+    const url = URL.createObjectURL(item.compressed);
+    return `<div class="img-item"><img src="${url}"><div class="meta">${(item.compressed.size/1024).toFixed(1)} KB</div><button class="tool-btn primary" style="margin:4px;font-size:10px;padding:2px 6px" onclick="icDownloadOne(${i})">下载</button></div>`;
+  }).join('') + '</div>';
+}
+function icDownloadOne(i) {
+  const item = icFiles.filter(x => x.compressed)[i]; if (!item) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(item.compressed);
+  a.download = item.file.name.replace(/\.[^.]+$/, '') + '_compressed.jpg'; a.click();
+}
+function icDownloadAll() { icFiles.filter(x => x.compressed).forEach((item, i) => setTimeout(() => icDownloadOne(i), i * 200)); }
+
+let lsFiles = [];
+function lsUpload(e) { Array.from(e.target.files).forEach(f => { if (f.type.startsWith('image/')) lsFiles.push(f); }); lsRender(); document.getElementById('ls-file').value = ''; }
+function lsRender() {
+  const list = document.getElementById('ls-list');
+  list.innerHTML = lsFiles.map((f, i) => {
+    const url = URL.createObjectURL(f);
+    return `<div class="img-item" draggable="true" ondragstart="lsDragStart(${i})" ondragover="event.preventDefault()" ondrop="lsDrop(${i})"><img src="${url}"><div class="meta">#${i+1}</div><button class="del" onclick="lsRemove(${i})">×</button></div>`;
+  }).join('');
+}
+let lsDragIndex = null;
+function lsDragStart(i) { lsDragIndex = i; }
+function lsDrop(i) { if (lsDragIndex === null || lsDragIndex === i) return; const item = lsFiles.splice(lsDragIndex, 1)[0]; lsFiles.splice(i, 0, item); lsDragIndex = null; lsRender(); }
+function lsRemove(i) { lsFiles.splice(i, 1); lsRender(); }
+function lsClear() { lsFiles = []; lsRender(); document.getElementById('ls-preview').innerHTML = '<p class="text-xs text-gray-400">预览区</p>'; }
+async function lsStitch() {
+  if (!lsFiles.length) { toast('先选几张图', 'error'); return; }
+  const imgs = await Promise.all(lsFiles.map(async f => {
+    const url = await readFileAsDataURL(f);
+    return await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.src = url; });
+  }));
+  const targetW = Math.min(...imgs.map(i => i.width));
+  const scaled = imgs.map(i => ({ img: i, w: targetW, h: Math.round(i.height * targetW / i.width) }));
+  const totalH = scaled.reduce((s, x) => s + x.h, 0);
+  const canvas = document.createElement('canvas'); canvas.width = targetW; canvas.height = totalH;
+  const ctx = canvas.getContext('2d'); let y = 0;
+  scaled.forEach(s => { ctx.drawImage(s.img, 0, y, s.w, s.h); y += s.h; });
+  document.getElementById('ls-preview').innerHTML = `<img src="${canvas.toDataURL('image/png')}">`;
+  canvas.toBlob(b => { window._lsBlob = b; }, 'image/png');
+}
+function lsDownload() { if (!window._lsBlob) { toast('先点一下「生成拼接」', 'error'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(window._lsBlob); a.download = 'stitched.png'; a.click(); }
+
+let wmFiles = [];
+function wmUpload(e) { Array.from(e.target.files).forEach(f => { if (f.type.startsWith('image/')) wmFiles.push(f); }); wmRender(); document.getElementById('wm-file').value = ''; }
+function wmRender() {
+  const list = document.getElementById('wm-list');
+  list.innerHTML = wmFiles.map((f, i) => {
+    const url = URL.createObjectURL(f);
+    return `<div class="img-item"><img src="${url}"><div class="meta">${f.name.slice(0, 10)}</div><button class="del" onclick="wmRemove(${i})">×</button></div>`;
+  }).join('');
+}
+function wmRemove(i) { wmFiles.splice(i, 1); wmRender(); }
+function wmClear() { wmFiles = []; wmRender(); document.getElementById('wm-preview').innerHTML = '<p class="text-xs text-gray-400">选张图，看看水印啥效果</p>'; }
+function wmPreviewAll() {
+  if (!wmFiles.length) { document.getElementById('wm-preview').innerHTML = '<p class="text-xs text-gray-400">选张图，看看水印啥效果</p>'; return; }
+  const f = wmFiles[0]; const url = URL.createObjectURL(f); const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
+    const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0);
+    drawWatermark(ctx, img.width, img.height);
+    document.getElementById('wm-preview').innerHTML = `<img src="${canvas.toDataURL('image/png')}" style="max-width:100%">`;
+  };
+  img.src = url;
+}
+function drawWatermark(ctx, w, h) {
+  const text = document.getElementById('wm-text').value || 'NovaWorkspace';
+  const size = parseInt(document.getElementById('wm-size').value);
+  const opacity = parseInt(document.getElementById('wm-opacity').value) / 100;
+  const rotate = parseInt(document.getElementById('wm-rotate').value);
+  ctx.save(); ctx.globalAlpha = opacity; ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1;
+  ctx.font = `bold ${size}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const angle = rotate * Math.PI / 180;
+  const stepX = ctx.measureText(text).width + 80; const stepY = size * 3;
+  for (let y = 0; y < h + stepY; y += stepY) for (let x = 0; x < w + stepX; x += stepX) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.fillText(text, 0, 0); ctx.restore();
+  }
+  ctx.restore();
+}
+async function wmApply() {
+  if (!wmFiles.length) { toast('先选几张图', 'error'); return; }
+  window._wmBlobs = [];
+  for (const f of wmFiles) {
+    const url = await readFileAsDataURL(f);
+    const img = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.src = url; });
+    const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
+    const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0);
+    drawWatermark(ctx, img.width, img.height);
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+    window._wmBlobs.push({ blob, name: f.name.replace(/\.[^.]+$/, '') + '_wm.png' });
+  }
+  toast('水印加好了');
+}
+function wmDownloadAll() {
+  if (!window._wmBlobs || !window._wmBlobs.length) { toast('先点一下「加水印」', 'error'); return; }
+  window._wmBlobs.forEach((x, i) => setTimeout(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(x.blob); a.download = x.name; a.click(); }, i * 200));
+}
+
+function tdRun() {
+  const a = document.getElementById('td-a').value, b = document.getElementById('td-b').value;
+  if (a.length > 5000 || b.length > 5000) { toast('文本太长了，先控制在 5000 字以内', 'error'); return; }
+  const ops = charLcs(a, b);
+  let html = '', added = 0, removed = 0;
+  ops.forEach(op => {
+    if (op.type === 'same') html += escapeHtml(op.text);
+    else if (op.type === 'add') { html += `<span style="background:rgba(34,197,94,.2);color:#16a34a">${escapeHtml(op.text)}</span>`; added += op.text.length; }
+    else { html += `<span style="background:rgba(239,68,68,.15);color:#dc2626;text-decoration:line-through">${escapeHtml(op.text)}</span>`; removed += op.text.length; }
+  });
+  document.getElementById('td-out').innerHTML = html || '<span style="color:var(--text-2)">没差异</span>';
+  document.getElementById('td-meta').innerText = `多了 ${added} 个字符，少了 ${removed} 个字符`;
+  document.getElementById('td-stats').innerText = `A：${a.length} 字 · B：${b.length} 字`;
+}
+function charLcs(a, b) {
+  const n = a.length, m = b.length;
+  const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++)
+    dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] + 1 : Math.max(dp[i-1][j], dp[i][j-1]);
+  const ops = []; let i = n, j = m;
+  while (i > 0 && j > 0) {
+    if (a[i-1] === b[j-1]) { ops.push({ type: 'same', text: a[i-1] }); i--; j--; }
+    else if (dp[i-1][j] >= dp[i][j-1]) { ops.push({ type: 'del', text: a[i-1] }); i--; }
+    else { ops.push({ type: 'add', text: b[j-1] }); j--; }
+  }
+  while (i > 0) { ops.push({ type: 'del', text: a[i-1] }); i--; }
+  while (j > 0) { ops.push({ type: 'add', text: b[j-1] }); j--; }
+  return ops.reverse();
+}
+function tdCopy() { copyText(document.getElementById('td-out').innerText); }
+function tdClear() { document.getElementById('td-a').value = ''; document.getElementById('td-b').value = ''; document.getElementById('td-out').innerHTML = ''; document.getElementById('td-meta').innerText = '-'; document.getElementById('td-stats').innerText = '-'; }
+
+function wcUpdate() {
+  const v = document.getElementById('wc-in').value;
+  const chars = v.length, nospace = v.replace(/\s/g, '').length;
+  const han = (v.match(/[\u4e00-\u9fa5]/g) || []).length;
+  const letters = (v.match(/[a-zA-Z]/g) || []).length;
+  const digits = (v.match(/\d/g) || []).length;
+  const symbols = (v.match(/[^\u4e00-\u9fa5a-zA-Z0-9\s]/g) || []).length;
+  const lines = v ? v.split('\n').length : 0;
+  const empty = v ? v.split('\n').filter(l => !l.trim()).length : 0;
+  const stats = [['字符（含空格）', chars], ['字符（不含空格）', nospace], ['汉字', han], ['英文字母', letters], ['数字', digits], ['符号', symbols], ['总行数', lines], ['空行数', empty]];
+  document.getElementById('wc-stats').innerHTML = stats.map(([k, v2]) =>
+    `<div class="tool-panel p-3 text-center"><p class="text-xs" style="color:var(--text-2)">${k}</p><p class="text-xl font-bold" style="color:var(--primary)">${v2}</p></div>`
+  ).join('');
+}
+function wcCopy() { copyText(document.getElementById('wc-in').value); }
+function wcClear() { document.getElementById('wc-in').value = ''; wcUpdate(); }
+
+async function cjUpload(e) {
+  const f = e.target.files[0]; if (!f) return;
+  document.getElementById('cj-in').value = await readFileAsText(f);
+  document.getElementById('cj-inlen').innerText = document.getElementById('cj-in').value.length + ' 字符';
+  document.getElementById('cj-file').value = '';
+}
+function parseCSV(text) {
+  const rows = []; let row = [], cur = '', inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"' && text[i+1] === '"') { cur += '"'; i++; }
+      else if (c === '"') inQ = false;
+      else cur += c;
+    } else {
+      if (c === '"') inQ = true;
+      else if (c === ',') { row.push(cur); cur = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i+1] === '\n') i++;
+        row.push(cur); rows.push(row); row = []; cur = '';
+      } else cur += c;
+    }
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(r => r.length && r.some(c => c !== ''));
+}
+function cjRun() {
+  const text = document.getElementById('cj-in').value.trim();
+  if (!text) { toast('先把 CSV 贴进来', 'error'); return; }
+  try {
+    const rows = parseCSV(text);
+    if (rows.length < 2) throw new Error('得有表头，也得有数据');
+    const headers = rows[0];
+    const data = rows.slice(1).map(r => { const o = {}; headers.forEach((h, i) => o[h] = r[i] ?? ''); return o; });
+    document.getElementById('cj-out').value = JSON.stringify(data, null, 2);
+    document.getElementById('cj-status').innerText = `✓ 转换成功，${data.length} 条记录`;
+    document.getElementById('cj-status').style.color = 'var(--success)';
+    document.getElementById('cj-outlen').innerText = document.getElementById('cj-out').value.length + ' 字符';
+  } catch (e) {
+    document.getElementById('cj-status').innerText = '✗ ' + e.message;
+    document.getElementById('cj-status').style.color = 'var(--error)';
+  }
+}
+function cjMinify() { try { document.getElementById('cj-out').value = JSON.stringify(JSON.parse(document.getElementById('cj-out').value)); document.getElementById('cj-outlen').innerText = document.getElementById('cj-out').value.length + ' 字符'; } catch (e) { toast('这段 JSON 有问题', 'error'); } }
+function cjCopy() { copyText(document.getElementById('cj-out').value); }
+function cjDownload() { downloadText(document.getElementById('cj-out').value, 'data.json', 'application/json'); }
+function cjClear() { document.getElementById('cj-in').value = ''; document.getElementById('cj-out').value = ''; document.getElementById('cj-status').innerText = '-'; document.getElementById('cj-inlen').innerText = '0 字符'; document.getElementById('cj-outlen').innerText = '0 字符'; }
+
+function mdRender() {
+  const src = document.getElementById('md-in').value, out = document.getElementById('md-out');
+  if (!src.trim()) { out.innerHTML = ''; return; }
+  try { out.innerHTML = marked.parse(src); } catch (e) { out.textContent = 'Markdown 解析不了'; }
+}
+function mdSample() {
+  document.getElementById('md-in').value = '# 标题\n\n**加粗** 和 *斜体*\n\n- 列表 1\n- 列表 2\n\n```js\nconsole.log("Hello")\n```\n\n> 引用\n\n[链接](https://example.com)';
+  mdRender();
+}
+function mdCopyHTML() { copyText(document.getElementById('md-out').innerHTML); }
+function mdDownloadHTML() {
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Markdown</title><style>body{font-family:sans-serif;max-width:800px;margin:40px auto;padding:0 20px;line-height:1.7}pre{background:#f5f5f5;padding:10px;border-radius:6px;overflow:auto}code{background:#f5f5f5;padding:2px 5px;border-radius:4px}</style></head><body>${document.getElementById('md-out').innerHTML}</body></html>`;
+  downloadText(html, 'markdown.html', 'text/html');
+}
+function mdClear() { document.getElementById('md-in').value = ''; document.getElementById('md-out').innerHTML = ''; }
+
+function jsonFormat(indent) {
+  const input = document.getElementById('json-in').value.trim(), out = document.getElementById('json-out');
+  if (!input) { out.value = ''; jsonStatus('先贴点 JSON 进来', 'err'); return; }
+  try {
+    out.value = JSON.stringify(JSON.parse(input), null, indent);
+    jsonStatus('✓ 格式没问题', 'ok');
+    document.getElementById('json-inlen').innerText = input.length + ' 字符';
+    document.getElementById('json-outlen').innerText = out.value.length + ' 字符';
+  } catch (e) { out.value = ''; jsonStatus('✗ ' + e.message, 'err'); }
+}
+function jsonMinify() { try { document.getElementById('json-out').value = JSON.stringify(JSON.parse(document.getElementById('json-in').value)); jsonStatus('✓ 压好了', 'ok'); } catch (e) { jsonStatus('✗ ' + e.message, 'err'); } }
+function jsonValidate(silent) {
+  const v = document.getElementById('json-in').value.trim();
+  if (!v) { if (!silent) jsonStatus('先贴点 JSON 进来', 'err'); return; }
+  try { JSON.parse(v); jsonStatus('✓ 格式没问题', 'ok'); } catch (e) { jsonStatus('✗ ' + e.message, 'err'); }
+  document.getElementById('json-inlen').innerText = v.length + ' 字符';
+}
+function jsonStatus(msg, type) { const el = document.getElementById('json-status'); el.innerText = msg; el.className = 'tool-status ' + type; }
+function jsonCopy() { copyText(document.getElementById('json-out').value); }
+function jsonClear() { document.getElementById('json-in').value = ''; document.getElementById('json-out').value = ''; jsonStatus('等着呢'); document.getElementById('json-inlen').innerText = '0 字符'; document.getElementById('json-outlen').innerText = '0 字符'; }
+
+function b64Run(mode) {
+  const input = document.getElementById('b64-in').value, out = document.getElementById('b64-out');
+  document.getElementById('b64-err').innerText = '';
+  try {
+    if (mode === 'e') out.value = btoa(unescape(encodeURIComponent(input)));
+    else out.value = decodeURIComponent(escape(atob(input.trim())));
+  } catch (e) { out.value = ''; document.getElementById('b64-err').innerText = mode === 'd' ? '这段不是有效的 Base64' : '编码出错'; }
+  b64Len();
+}
+function b64Swap() { const i = document.getElementById('b64-in'), o = document.getElementById('b64-out'); const t = i.value; i.value = o.value; o.value = t; b64Len(); }
+function b64Len() {
+  document.getElementById('b64-inlen').innerText = document.getElementById('b64-in').value.length + ' 字符';
+  document.getElementById('b64-outlen').innerText = document.getElementById('b64-out').value.length + ' 字符';
+}
+function b64Copy() { copyText(document.getElementById('b64-out').value); }
+function b64Clear() { document.getElementById('b64-in').value = ''; document.getElementById('b64-out').value = ''; document.getElementById('b64-err').innerText = ''; b64Len(); }
+
+function md5(str) {
+  function rl(l, s) { return (l << s) | (l >>> (32 - s)); }
+  function au(x, y) { const lX8 = x & 0x80000000, lY8 = y & 0x80000000, lX4 = x & 0x40000000, lY4 = y & 0x40000000, lR = (x & 0x3FFFFFFF) + (y & 0x3FFFFFFF); if (lX4 & lY4) return lR ^ 0x80000000 ^ lX8 ^ lY8; if (lX4 | lY4) { if (lR & 0x40000000) return lR ^ 0xC0000000 ^ lX8 ^ lY8; return lR ^ 0x40000000 ^ lX8 ^ lY8; } return lR ^ lX8 ^ lY8; }
+  function F(x, y, z) { return (x & y) | (~x & z); } function G(x, y, z) { return (x & z) | (y & ~z); } function H(x, y, z) { return x ^ y ^ z; } function I(x, y, z) { return y ^ (x | ~z); }
+  function FF(a, b, c, d, x, s, ac) { a = au(a, au(au(F(b, c, d), x), ac)); return au(rl(a, s), b); }
+  function GG(a, b, c, d, x, s, ac) { a = au(a, au(au(G(b, c, d), x), ac)); return au(rl(a, s), b); }
+  function HH(a, b, c, d, x, s, ac) { a = au(a, au(au(H(b, c, d), x), ac)); return au(rl(a, s), b); }
+  function II(a, b, c, d, x, s, ac) { a = au(a, au(au(I(b, c, d), x), ac)); return au(rl(a, s), b); }
+  function utf8(s) { s = s.replace(/\r\n/g, '\n'); let t = ''; for (let n = 0; n < s.length; n++) { const c = s.charCodeAt(n); if (c < 128) t += String.fromCharCode(c); else if (c > 127 && c < 2048) { t += String.fromCharCode((c >> 6) | 192); t += String.fromCharCode((c & 63) | 128); } else { t += String.fromCharCode((c >> 12) | 224); t += String.fromCharCode(((c >> 6) & 63) | 128); t += String.fromCharCode((c & 63) | 128); } } return t; }
+  function cwa(s) { const L = s.length, t1 = L + 8, t2 = (t1 - (t1 % 64)) / 64, N = (t2 + 1) * 16; const A = Array(N - 1).fill(0); let bp = 0, bc = 0; while (bc < L) { const wc = (bc - (bc % 4)) / 4; bp = (bc % 4) * 8; A[wc] |= s.charCodeAt(bc) << bp; bc++; } const wc = (bc - (bc % 4)) / 4; bp = (bc % 4) * 8; A[wc] |= 0x80 << bp; A[N - 2] = L << 3; A[N - 1] = L >>> 29; return A; }
+  function wth(v) { let r = ''; for (let i = 0; i <= 3; i++) { const b = (v >>> (i * 8)) & 255; const t = '0' + b.toString(16); r += t.substr(t.length - 2, 2); } return r; }
+  const x = cwa(utf8(str)); let a = 0x67452301, b = 0xEFCDAB89, c = 0x98BADCFE, d = 0x10325476;
+  const S11=7,S12=12,S13=17,S14=22,S21=5,S22=9,S23=14,S24=20,S31=4,S32=11,S33=16,S34=23,S41=6,S42=10,S43=15,S44=21;
+  for (let k = 0; k < x.length; k += 16) {
+    const AA=a,BB=b,CC=c,DD=d;
+    a=FF(a,b,c,d,x[k+0],S11,0xD76AA478);d=FF(d,a,b,c,x[k+1],S12,0xE8C7B756);c=FF(c,d,a,b,x[k+2],S13,0x242070DB);b=FF(b,c,d,a,x[k+3],S14,0xC1BDCEEE);
+    a=FF(a,b,c,d,x[k+4],S11,0xF57C0FAF);d=FF(d,a,b,c,x[k+5],S12,0x4787C62A);c=FF(c,d,a,b,x[k+6],S13,0xA8304613);b=FF(b,c,d,a,x[k+7],S14,0xFD469501);
+    a=FF(a,b,c,d,x[k+8],S11,0x698098D8);d=FF(d,a,b,c,x[k+9],S12,0x8B44F7AF);c=FF(c,d,a,b,x[k+10],S13,0xFFFF5BB1);b=FF(b,c,d,a,x[k+11],S14,0x895CD7BE);
+    a=FF(a,b,c,d,x[k+12],S11,0x6B901122);d=FF(d,a,b,c,x[k+13],S12,0xFD987193);c=FF(c,d,a,b,x[k+14],S13,0xA679438E);b=FF(b,c,d,a,x[k+15],S14,0x49B40821);
+    a=GG(a,b,c,d,x[k+1],S21,0xF61E2562);d=GG(d,a,b,c,x[k+6],S22,0xC040B340);c=GG(c,d,a,b,x[k+11],S23,0x265E5A51);b=GG(b,c,d,a,x[k+0],S24,0xE9B6C7AA);
+    a=GG(a,b,c,d,x[k+5],S21,0xD62F105D);d=GG(d,a,b,c,x[k+10],S22,0x02441453);c=GG(c,d,a,b,x[k+15],S23,0xD8A1E681);b=GG(b,c,d,a,x[k+4],S24,0xE7D3FBC8);
+    a=GG(a,b,c,d,x[k+9],S21,0x21E1CDE6);d=GG(d,a,b,c,x[k+14],S22,0xC33707D6);c=GG(c,d,a,b,x[k+3],S23,0xF4D50D87);b=GG(b,c,d,a,x[k+8],S24,0x455A14ED);
+    a=GG(a,b,c,d,x[k+13],S21,0xA9E3E905);d=GG(d,a,b,c,x[k+2],S22,0xFCEFA3F8);c=GG(c,d,a,b,x[k+7],S23,0x676F02D9);b=GG(b,c,d,a,x[k+12],S24,0x8D2A4C8A);
+    a=HH(a,b,c,d,x[k+5],S31,0xFFFA3942);d=HH(d,a,b,c,x[k+8],S32,0x8771F681);c=HH(c,d,a,b,x[k+11],S33,0x6D9D6122);b=HH(b,c,d,a,x[k+14],S34,0xFDE5380C);
+    a=HH(a,b,c,d,x[k+1],S31,0xA4BEEA44);d=HH(d,a,b,c,x[k+4],S32,0x4BDECFA9);c=HH(c,d,a,b,x[k+7],S33,0xF6BB4B60);b=HH(b,c,d,a,x[k+10],S34,0xBEBFBC70);
+    a=HH(a,b,c,d,x[k+13],S31,0x289B7EC6);d=HH(d,a,b,c,x[k+0],S32,0xEAA127FA);c=HH(c,d,a,b,x[k+3],S33,0xD4EF3085);b=HH(b,c,d,a,x[k+6],S34,0x04881D05);
+    a=HH(a,b,c,d,x[k+9],S31,0xD9D4D039);d=HH(d,a,b,c,x[k+12],S32,0xE6DB99E5);c=HH(c,d,a,b,x[k+15],S33,0x1FA27CF8);b=HH(b,c,d,a,x[k+2],S34,0xC4AC5665);
+    a=II(a,b,c,d,x[k+0],S41,0xF4292244);d=II(d,a,b,c,x[k+7],S42,0x432AFF97);c=II(c,d,a,b,x[k+14],S43,0xAB9423A7);b=II(b,c,d,a,x[k+5],S44,0xFC93A039);
+    a=II(a,b,c,d,x[k+12],S41,0x655B59C3);d=II(d,a,b,c,x[k+3],S42,0x8F0CCC92);c=II(c,d,a,b,x[k+10],S43,0xFFEFF47D);b=II(b,c,d,a,x[k+1],S44,0x85845DD1);
+    a=II(a,b,c,d,x[k+8],S41,0x6FA87E4F);d=II(d,a,b,c,x[k+15],S42,0xFE2CE6E0);c=II(c,d,a,b,x[k+6],S43,0xA3014314);b=II(b,c,d,a,x[k+13],S44,0x4E0811A1);
+    a=II(a,b,c,d,x[k+4],S41,0xF7537E82);d=II(d,a,b,c,x[k+11],S42,0xBD3AF235);c=II(c,d,a,b,x[k+2],S43,0x2AD7D2BB);b=II(b,c,d,a,x[k+9],S44,0xEB86D391);
+    a=au(a,AA);b=au(b,BB);c=au(c,CC);d=au(d,DD);
+  }
+  return (wth(a)+wth(b)+wth(c)+wth(d)).toLowerCase();
+}
+function md5Run() {
+  const s = document.getElementById('md5-in').value, mode = document.getElementById('md5-mode').value;
+  let h = md5(s);
+  if (mode === '32u') h = h.toUpperCase();
+  else if (mode === '16u') h = h.substring(8, 24).toUpperCase();
+  else if (mode === '16l') h = h.substring(8, 24);
+  document.getElementById('md5-out').innerText = h;
+}
+function md5Len() { document.getElementById('md5-inlen').innerText = document.getElementById('md5-in').value.length + ' 字符'; }
+function md5Copy() { copyText(document.getElementById('md5-out').innerText); }
+function md5Clear() { document.getElementById('md5-in').value = ''; document.getElementById('md5-out').innerText = '结果会出现在这儿'; md5Len(); }
+
+function reRun() {
+  const out = document.getElementById('re-highlight'), status = document.getElementById('re-status'), count = document.getElementById('re-count');
+  try {
+    const flags = (document.getElementById('re-g').checked ? 'g' : '') + (document.getElementById('re-i').checked ? 'i' : '') + (document.getElementById('re-m').checked ? 'm' : '') + (document.getElementById('re-s').checked ? 's' : '');
+    const re = new RegExp(document.getElementById('re-in').value, flags.includes('g') ? flags : flags + 'g');
+    const text = document.getElementById('re-text').value;
+    const matches = [...text.matchAll(re)];
+    if (!matches.length) { out.textContent = text; status.innerText = '没匹配上'; status.className = 'tool-status'; count.innerText = '0 处匹配'; return; }
+    let result = '', last = 0;
+    matches.forEach(m => { result += escapeHtml(text.slice(last, m.index)) + '<span class="match-highlight">' + escapeHtml(m[0]) + '</span>'; last = m.index + m[0].length; });
+    result += escapeHtml(text.slice(last));
+    out.innerHTML = result;
+    status.innerText = '✓ 匹配上了'; status.className = 'tool-status ok';
+    count.innerText = matches.length + ' 处匹配';
+  } catch (e) {
+    out.textContent = ''; status.innerText = '✗ ' + e.message; status.className = 'tool-status err'; count.innerText = '0 处匹配';
+  }
+}
+
+function tsInit() { tsNow(); }
+function tsNow() { document.getElementById('ts-in').value = Math.floor(Date.now() / 1000); tsRun(); }
+function tsRun() {
+  const v = document.getElementById('ts-in').value.trim(), out = document.getElementById('ts-out'), n = Number(v);
+  if (!v || isNaN(n)) { out.innerText = '得填个数字'; return; }
+  const ms = v.length >= 13 ? n : n * 1000;
+  const d = new Date(ms);
+  if (isNaN(d.getTime())) { out.innerText = '这个时间不对'; return; }
+  out.innerText = `本地时间: ${d.toLocaleString('zh-CN')}\nISO 8601: ${d.toISOString()}\n秒级时间戳: ${Math.floor(ms / 1000)}\n毫秒时间戳: ${ms}`;
+}
+function tsReverse() {
+  const v = document.getElementById('ts-date').value;
+  if (!v) { toast('先选个日期时间', 'error'); return; }
+  const d = new Date(v);
+  document.getElementById('ts-out').innerText = `秒级时间戳: ${Math.floor(d.getTime() / 1000)}\n毫秒时间戳: ${d.getTime()}\nISO: ${d.toISOString()}`;
+}
+function tsCopy() { copyText(document.getElementById('ts-out').innerText); }
+
+function urlRun(mode) {
+  const input = document.getElementById('url-in').value, out = document.getElementById('url-out');
+  try { out.value = mode === 'e' ? encodeURIComponent(input) : decodeURIComponent(input); }
+  catch (e) { out.value = '没成功: ' + e.message; }
+}
+function urlCopy() { copyText(document.getElementById('url-out').value); }
+function urlClear() { document.getElementById('url-in').value = ''; document.getElementById('url-out').value = ''; }
+
+function uuidGen() {
+  const count = Math.min(Math.max(parseInt(document.getElementById('uuid-count').value) || 1, 1), 100);
+  const list = [];
+  for (let i = 0; i < count; i++) {
+    list.push('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+      const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    }));
+  }
+  document.getElementById('uuid-out').innerText = list.join('\n');
+}
+function uuidCopy() { copyText(document.getElementById('uuid-out').innerText); }
+
+function edHighlight() {
+  const code = document.getElementById('ed-in').value, lang = document.getElementById('ed-lang').value, out = document.getElementById('ed-out');
+  const lines = code.split('\n');
+  document.getElementById('ed-gutter').innerHTML = lines.map((_, i) => `<div>${i + 1}</div>`).join('');
+  out.className = 'language-' + lang;
+  out.textContent = code;
+}
+function edSync() {
+  const ta = document.getElementById('ed-in'), pre = document.getElementById('ed-pre'), g = document.getElementById('ed-gutter');
+  pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; g.scrollTop = ta.scrollTop;
+}
+function edRun() {
+  const code = document.getElementById('ed-in').value, lang = document.getElementById('ed-lang').value, out = document.getElementById('ed-run');
+  if (lang === 'javascript') {
+    const logs = []; const orig = console.log;
+    console.log = (...a) => { logs.push(a.map(x => typeof x === 'object' ? JSON.stringify(x) : String(x)).join(' ')); orig(...a); };
+    try { const r = eval(code); if (r !== undefined) logs.push('=> ' + r); out.innerText = logs.join('\n') || '(没输出)'; }
+    catch (e) { out.innerText = '出错了: ' + e.message; }
+    finally { console.log = orig; }
+    return;
+  }
+  if (lang === 'html' || lang === 'css') {
+    out.innerHTML = '';
+    const iframe = document.createElement('iframe');
+    iframe.style.cssText = 'width:100%;height:160px;border:0;background:#fff';
+    out.appendChild(iframe);
+    const doc = iframe.contentDocument; doc.open();
+    if (lang === 'html') doc.write(code);
+    else doc.write(`<style>${code}</style><div style="padding:20px;font-size:20px">预览区域</div>`);
+    doc.close();
+    return;
+  }
+  out.innerText = '这个语言暂时跑不了，只支持 JS / HTML / CSS';
+}
+function edCopy() { copyText(document.getElementById('ed-in').value); }
+function edClear() { document.getElementById('ed-in').value = ''; edHighlight(); document.getElementById('ed-run').innerText = ''; }
+
+function colorUpdate() {
+  const v = document.getElementById('color-picker').value;
+  const r = parseInt(v.slice(1,3),16), g = parseInt(v.slice(3,5),16), b = parseInt(v.slice(5,7),16);
+  document.getElementById('color-hex').innerText = v;
+  document.getElementById('color-rgb').innerText = `${r}, ${g}, ${b}`;
+  const hsl = rgb2hsl(r,g,b);
+  document.getElementById('color-hsl').innerText = `${hsl.h}, ${hsl.s}%, ${hsl.l}%`;
+  document.getElementById('color-hex-in').value = v;
+  document.getElementById('color-rgb-in').value = `${r}, ${g}, ${b}`;
+}
+function rgb2hsl(r,g,b) {
+  r/=255;g/=255;b/=255;
+  const max=Math.max(r,g,b),min=Math.min(r,g,b);
+  let h,s,l=(max+min)/2;
+  if(max===min){h=s=0;}else{
+    const d=max-min;
+    s=l>0.5?d/(2-max-min):d/(max+min);
+    switch(max){case r:h=(g-b)/d+(g<b?6:0);break;case g:h=(b-r)/d+2;break;case b:h=(r-g)/d+4;break;}
+    h/=6;
+  }
+  return {h:Math.round(h*360),s:Math.round(s*100),l:Math.round(l*100)};
+}
+function colorFromHex() {
+  const v = document.getElementById('color-hex-in').value.trim();
+  if (/^#[0-9a-f]{6}$/i.test(v)) { document.getElementById('color-picker').value = v; colorUpdate(); }
+}
+function colorFromRgb() {
+  const m = document.getElementById('color-rgb-in').value.match(/(\d+)\D+(\d+)\D+(\d+)/);
+  if (m) {
+    const hex = '#' + [m[1],m[2],m[3]].map(x => parseInt(x).toString(16).padStart(2,'0')).join('');
+    document.getElementById('color-picker').value = hex; colorUpdate();
+  }
+}
+function colorCopy(type) {
+  if (type === 'hex') copyText(document.getElementById('color-hex').innerText);
+  else copyText('rgb(' + document.getElementById('color-rgb').innerText + ')');
+}
+function colorDownloadCSS() { downloadText(`:root {\n  --color: ${document.getElementById('color-hex').innerText};\n}`, 'color.css'); }
+
+let gradStops = [{ color: '#1677ff', pos: 0 }, { color: '#22c55e', pos: 100 }];
+function gradInit() { gradStops = [{ color: '#1677ff', pos: 0 }, { color: '#22c55e', pos: 100 }]; gradRenderStops(); gradUpdate(); }
+function gradRenderStops() {
+  const box = document.getElementById('grad-stops');
+  box.innerHTML = gradStops.map((s, i) => `
+    <div class="flex-gap">
+      <input type="color" value="${s.color}" oninput="gradStops[${i}].color=this.value;gradUpdate()" style="width:36px;height:32px;border:0;cursor:pointer">
+      <input type="range" min="0" max="100" value="${s.pos}" oninput="gradStops[${i}].pos=+this.value;gradUpdate()" style="flex:1">
+      <span class="text-xs" style="width:36px">${s.pos}%</span>
+      <button class="tool-btn danger" onclick="gradStops.splice(${i},1);gradRenderStops();gradUpdate()" ${gradStops.length <= 2 ? 'disabled' : ''}>×</button>
+    </div>
+  `).join('');
+}
+function gradAdd() { gradStops.push({ color: '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6,'0'), pos: 50 }); gradStops.sort((a,b) => a.pos - b.pos); gradRenderStops(); gradUpdate(); }
+function gradUpdate() {
+  const angle = parseInt(document.getElementById('grad-angle').value), type = document.getElementById('grad-type').value;
+  document.getElementById('grad-angle-val').innerText = angle + '°';
+  const sorted = [...gradStops].sort((a,b) => a.pos - b.pos);
+  const stops = sorted.map(s => `${s.color} ${s.pos}%`).join(', ');
+  const css = type === 'radial' ? `radial-gradient(circle, ${stops})` : `linear-gradient(${angle}deg, ${stops})`;
+  document.getElementById('grad-preview').style.background = css;
+  document.getElementById('grad-code').innerText = 'background: ' + css + ';';
+}
+function gradCopy() { copyText(document.getElementById('grad-code').innerText); }
+function gradDownload() { downloadText(document.getElementById('grad-code').innerText, 'gradient.css'); }
+
+function jwtRun() {
+  const t = document.getElementById('jwt-in').value.trim();
+  if (!t) { jwtReset(); return; }
+  const parts = t.split('.');
+  if (parts.length !== 3) { jwtSet('这段不是标准的 JWT（应该 3 段）', '', '', 'err'); return; }
+  try {
+    const header = JSON.parse(atob(parts[0].replace(/-/g,'+').replace(/_/g,'/')));
+    const payload = JSON.parse(atob(parts[1].replace(/-/g,'+').replace(/_/g,'/')));
+    document.getElementById('jwt-header').textContent = JSON.stringify(header, null, 2);
+    document.getElementById('jwt-payload').textContent = JSON.stringify(payload, null, 2);
+    let status = '✓ 解析成功';
+    if (payload.exp) {
+      const exp = new Date(payload.exp * 1000), now = new Date();
+      status += exp > now ? ` · 还没过期（${exp.toLocaleString()}）` : ` · 已经过期了（${exp.toLocaleString()}）`;
+    }
+    const el = document.getElementById('jwt-status');
+    el.textContent = status;
+    el.style.color = payload.exp && payload.exp * 1000 < Date.now() ? 'var(--error)' : 'var(--success)';
+  } catch (e) { jwtSet('解析不了：' + e.message, '', '', 'err'); }
+}
+function jwtSet(status, h, p, type) {
+  const el = document.getElementById('jwt-status');
+  el.textContent = status; el.style.color = type === 'err' ? 'var(--error)' : 'var(--success)';
+  document.getElementById('jwt-header').textContent = h;
+  document.getElementById('jwt-payload').textContent = p;
+}
+function jwtReset() {
+  document.getElementById('jwt-header').textContent = ''; document.getElementById('jwt-payload').textContent = '';
+  document.getElementById('jwt-status').textContent = '-'; document.getElementById('jwt-status').style.color = 'var(--text-2)';
+}
+function jwtCopy() { const t = document.getElementById('jwt-payload').textContent; if (t) copyText(t); }
+function jwtClear() { document.getElementById('jwt-in').value = ''; jwtReset(); }
+
+async function sha(algo, text) {
+  const enc = new TextEncoder().encode(text);
+  const buf = await crypto.subtle.digest(algo, enc);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function hcRun() {
+  const a = document.getElementById('hc-a').value, b = document.getElementById('hc-b').value;
+  const out = document.getElementById('hc-out');
+  out.innerHTML = '<p style="color:var(--text-2)">算着呢...</p>';
+  const [md5a, sha1a, sha256a, md5b, sha1b, sha256b] = await Promise.all([
+    Promise.resolve(md5(a)), sha('SHA-1', a), sha('SHA-256', a),
+    Promise.resolve(md5(b)), sha('SHA-1', b), sha('SHA-256', b)
+  ]);
+  const rows = [['MD5', md5a, md5b], ['SHA-1', sha1a, sha1b], ['SHA-256', sha256a, sha256b]];
+  out.innerHTML = rows.map(([name, x, y]) => `
+    <div style="border:1px solid var(--border);border-radius:6px;padding:8px;margin-bottom:8px">
+      <div class="flex-gap" style="justify-content:space-between"><b>${name}</b><span style="color:${x === y ? 'var(--success)' : 'var(--error)'}">${x === y ? '✓ 一致' : '✗ 不一致'}</span></div>
+      <div style="font-size:11px;font-family:monospace;word-break:break-all;margin-top:4px"><div>A: ${x}</div><div>B: ${y}</div></div>
+    </div>
+  `).join('');
+}
+function hcClear() { document.getElementById('hc-a').value = ''; document.getElementById('hc-b').value = ''; document.getElementById('hc-out').innerHTML = ''; }
+
+function tcRun(mode) {
+  const v = document.getElementById('tc-in').value;
+  let r = v;
+  if (mode === 'dedupe') r = [...new Set(v.split('\n'))].join('\n');
+  else if (mode === 'trim') r = v.split('\n').map(l => l.trim()).join('\n');
+  else if (mode === 'empty') r = v.split('\n').filter(l => l.trim()).join('\n');
+  else if (mode === 'symbol') r = v.replace(/[^\u4e00-\u9fa5a-zA-Z0-9\s]/g, '');
+  else if (mode === 'number') r = v.replace(/\d/g, '');
+  else if (mode === 'space') r = v.replace(/[ \t]+/g, ' ');
+  document.getElementById('tc-out').value = r;
+  document.getElementById('tc-inlen').innerText = v.length + ' 字符';
+  document.getElementById('tc-outlen').innerText = r.length + ' 字符';
+}
+function tcCopy() { copyText(document.getElementById('tc-out').value); }
+function tcClear() { document.getElementById('tc-in').value = ''; document.getElementById('tc-out').value = ''; document.getElementById('tc-inlen').innerText = '0 字符'; document.getElementById('tc-outlen').innerText = '0 字符'; }
+
+window.addEventListener('DOMContentLoaded', () => {
+  initTheme();
+  goTo('landing');
+});
+</script>
+</body>
+</html>
